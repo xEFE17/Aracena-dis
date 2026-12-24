@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distribuidora Aracena — POS y Boleta 80mm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --receipt-font: 'Cambria', Georgia, 'Times New Roman', serif;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .tab-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    /* Recibo térmico 80mm */
+    .receipt-80 {
+      width: 72mm;
+      max-width: 72mm;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--receipt-font);
+      padding: 2mm 0.8mm;
+      box-sizing: border-box;
+      line-height: 1.15;
+    }
+
+    .receipt-title {
+      font-family: var(--receipt-font);
+      font-weight: 700;
+      text-align: center;
+      font-size: 17px;
+      line-height: 1.08;
+      margin: 0;
+    }
+
+    .receipt-subtitle {
+      font-family: var(--receipt-font);
+      font-weight: 700;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.1;
+      margin: 1px 0 2px;
+    }
+
+    .receipt-logo {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 1px 0 2px;
+      filter: contrast(1.25);
+    }
+
+    .receipt-boleta-label {
+      font-family: var(--receipt-font);
+      font-weight: 700;
+      text-align: center;
+      font-size: 15px;
+      text-decoration: underline;
+      margin: 1px 0 3px;
+    }
+
+    .receipt-meta {
+      font-size: 12.5px;
+      font-weight: 400;
+      margin: 0;
+      padding: 0.5px 0;
+    }
+
+    .receipt-divider {
+      border-top: 1.5px dashed #000000;
+      margin: 3px 0;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--receipt-font);
+    }
+
+    .receipt-table th {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2.5px 1px;
+      border-bottom: 1.5px dashed #000000;
+    }
+
+    .receipt-table td {
+      font-size: 12.5px;
+      font-weight: 400;
+      padding: 2.5px 1px;
+      vertical-align: top;
+    }
+
+    .receipt-cant {
+      width: 14%;
+      text-align: center;
+      padding-right: 3px !important;
+    }
+
+    .receipt-prod {
+      width: 64%;
+      font-weight: 700;
+      text-align: left;
+      padding-left: 3px !important;
+    }
+
+    .receipt-subt {
+      width: 22%;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .receipt-variation { font-size: 11px; font-weight: 400 !important; line-height: 1.15; }
+
+    .receipt-var-row td {
+      font-weight: 400 !important;
+      font-size: 11px;
+      padding-top: 0;
+      padding-bottom: 2px;
+      border-bottom: none;
+    }
+
+    .receipt-item-row td {
+      border-bottom: none;
+    }
+
+    .receipt-total-bar {
+      background: #000000 !important;
+      color: #ffffff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      font-family: var(--receipt-font);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 4px 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .receipt-son {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      margin: 3px 0 2px;
+    }
+
+    .receipt-qr {
+      display: block;
+      width: 44mm;
+      max-width: 100%;
+      height: auto;
+      margin: 2px auto 1px;
+      border: none;
+    }
+
+    .receipt-footer-wa {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: underline;
+      margin: 1px 0;
+    }
+
+    .receipt-footer-thanks {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      margin: 0;
+    }
+
+    @page {
+      size: 80mm auto;
+      margin: 0mm;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      html, body { width: 80mm !important; margin: 0 !important; padding: 0 !important; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: visible !important;
+      }
+      #print-area { display: flex !important; justify-content: center !important; }
+      #receipt-container { width: 72mm !important; max-width: 72mm !important; margin: 0 auto !important; padding: 2mm 0.8mm !important; box-sizing: border-box !important; }
+      .receipt-total-bar { background: #000 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <!-- Barra superior -->
+  <header class="no-print sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 font-black flex items-center justify-center text-sm">DA</div>
+        <div>
+          <h1 class="text-sm font-black tracking-tight leading-tight">DISTRIBUIDORA ARACENA</h1>
+          <p class="text-[11px] text-slate-500">La Paz - El Alto · Boleta 80mm</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-open-auth" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+          Iniciar sesión
+        </button>
+        <button id="btn-logout" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-500">
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación -->
+    <nav class="max-w-7xl mx-auto px-3 pb-2 flex flex-wrap gap-1.5">
+      <button type="button" data-tab="vender" class="tab-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Vender</button>
+      <button type="button" data-tab="recibo" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Recibo 80mm</button>
+      <button type="button" data-tab="productos" class="tab-btn owner-only px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Productos</button>
+      <button type="button" data-tab="catalogo" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Visualización Cliente</button>
+      <button type="button" data-tab="clientes" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Clientes</button>
+      <button type="button" data-tab="ventas" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Ventas</button>
+      <button type="button" data-tab="resumen" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">Resumen</button>
+      <button type="button" data-tab="faltantes" class="tab-btn owner-only px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900">Faltantes</button>
+      <button type="button" data-tab="stock" class="tab-btn owner-only px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-900">Stock Almacén</button>
+      <button type="button" data-tab="gastos" class="tab-btn owner-only px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-100 text-rose-900">Gastos</button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-3 space-y-4">
+    <!-- TAB: VENDER -->
+    <section id="tab-vender" class="tab-section grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black">Nueva Venta</h2>
+          <button id="btn-nueva-venta" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">
+            Limpiar / Nueva Venta
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fecha</label>
+            <input id="pos-fecha" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Cliente</label>
+            <div class="flex gap-1">
+              <input id="pos-cliente" type="text" list="clientes-datalist" placeholder="N/A o escribir nombre" class="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+              <select id="pos-cliente-select" title="Elegir cliente" class="w-28 rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-semibold">
+                <option value="">Elegir...</option>
+              </select>
+            </div>
+            <datalist id="clientes-datalist"></datalist>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Celular</label>
+            <input id="pos-celular" type="text" placeholder="N/A o teléfono" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="pos-buscar" type="search" placeholder="Buscar producto..." class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <select id="pos-categoria" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+        </div>
+
+        <div id="pos-productos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[420px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-black">Carrito</h2>
+            <span id="pos-boleta-preview" class="text-xs font-bold text-slate-500">Boleta #1</span>
+          </div>
+          <div id="carrito-items" class="divide-y divide-slate-100 max-h-[340px] overflow-y-auto"></div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-2.5">
+          <div class="flex items-center justify-between text-lg font-black">
+            <span>TOTAL</span>
+            <span id="carrito-total">0,00 Bs.</span>
+          </div>
+          <button id="btn-registrar-venta" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-black">
+            Registrar y Ver Recibo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RECIBO 80MM -->
+    <section id="tab-recibo" class="tab-section hidden space-y-3">
+      <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-imprimir-recibo" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">
+            Imprimir Boleta 80mm
+          </button>
+          <label id="lbl-upload-logo" class="cursor-pointer px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
+            Subir Logo
+            <input id="input-logo" type="file" accept="image/*" class="hidden" />
+          </label>
+          <label id="lbl-upload-qr" class="cursor-pointer px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
+            Subir QR
+            <input id="input-qr" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <p id="recibo-perm-note" class="text-xs text-slate-500">Solo el Dueño puede cambiar Logo o QR.</p>
+      </div>
+
+      <div id="print-area" class="bg-white rounded-2xl border border-slate-200 p-4 overflow-x-auto">
+        <div id="receipt-container" class="receipt-80"></div>
+      </div>
+    </section>
+
+    <!-- TAB: PRODUCTOS (Solo Dueño) -->
+    <section id="tab-productos" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black">Productos</h2>
+          <div id="nueva-cat-wrap" class="flex items-center gap-2">
+            <input id="nueva-categoria-input" type="text" placeholder="Nueva categoría" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+            <button id="btn-add-categoria" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Categoría</button>
+          </div>
+        </div>
+        <div id="categorias-list" class="flex flex-wrap gap-2"></div>
+
+        <div class="flex justify-end">
+          <button id="btn-open-add-prod" type="button" class="owner-only rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-4 py-2">+ Agregar Producto</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="prod-buscar" type="search" placeholder="Buscar en productos..." class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <select id="prod-orden" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+            <option value="alfabetico">Ordenar: Alfabético (A–Z)</option>
+            <option value="categoria">Ordenar: Categoría y luego Alfabético</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2 text-center">Activo</th>
+                <th class="p-2">Producto</th>
+                <th class="p-2">Categoría</th>
+                <th class="p-2 owner-only">P. Compra</th>
+                <th class="p-2">P. Venta</th>
+                <th class="p-2">Stock</th>
+                <th class="p-2 owner-only">Ganancia</th>
+                <th class="p-2">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="productos-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: VISUALIZACIÓN CLIENTE -->
+    <section id="tab-catalogo" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black">Catálogo Visual para Clientes</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer">
+              <input id="catalogo-show-prices" type="checkbox" checked class="rounded accent-emerald-600" />
+              Mostrar precios
+            </label>
+            <input id="catalogo-buscar" type="search" placeholder="Buscar en catálogo..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+          </div>
+        </div>
+        <div id="catalogo-cat-order" class="owner-only flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] font-bold text-slate-600">Orden de categorías (arriba → abajo):</span>
+          <div id="catalogo-cat-order-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="catalogo-grid" class="space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- TAB: CLIENTES -->
+    <section id="tab-clientes" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <h2 class="text-base font-black">Clientes</h2>
+        <form id="form-cliente" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="cli-nombre" type="text" required placeholder="Nombre del cliente" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <input id="cli-celular" type="text" placeholder="Celular" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <button type="submit" class="rounded-xl bg-slate-900 text-white text-xs font-black px-3 py-2">Guardar Cliente</button>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2">Cliente</th>
+                <th class="p-2">Celular</th>
+                <th class="p-2 text-right">N° de ventas</th>
+                <th class="p-2 text-right">Monto comprado</th>
+                <th class="p-2 owner-only">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="clientes-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: VENTAS -->
+    <section id="tab-ventas" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black">Historial de Ventas</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ventas-desde" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <input id="ventas-hasta" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <button id="btn-reset-ventas" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Reiniciar Historial</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2 text-center owner-only" title="No entregado (devuelve stock)">No entreg.</th>
+                <th class="p-2">Boleta</th>
+                <th class="p-2">Fecha</th>
+                <th class="p-2">Cliente</th>
+                <th class="p-2">Realizó</th>
+                <th class="p-2">Productos vendidos</th>
+                <th class="p-2 text-right">Total</th>
+                <th class="p-2 text-right owner-only">Ganancia / %</th>
+                <th class="p-2">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="ventas-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: RESUMEN -->
+    <section id="tab-resumen" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-black">Resumen y Respaldos</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-xs font-bold">Desde <input id="res-desde" type="date" class="rounded-xl border border-slate-300 px-2 py-1.5 text-xs" /></label>
+            <label class="text-xs font-bold">Hasta <input id="res-hasta" type="date" class="rounded-xl border border-slate-300 px-2 py-1.5 text-xs" /></label>
+            <button id="btn-resumen-hoy" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Hoy</button>
+            <button id="btn-resumen-limpiar" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Todo</button>
+            <button id="btn-enviar" type="button" class="hidden px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Enviar</button>
+            <button id="btn-export-json" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+              Exportar Respaldo (JSON)
+            </button>
+            <select id="import-mode" class="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-bold text-slate-700">
+              <option value="merge">Fusionar sin borrar</option>
+              <option value="replace" class="owner-only">Reemplazar todo</option>
+            </select>
+            <label id="lbl-import-json" class="cursor-pointer px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">
+              Importar Respaldo (JSON)
+              <input id="input-import-json" type="file" accept=".json,.txt" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] text-slate-500 font-bold">Boletas</p>
+            <p id="res-boletas" class="text-xl font-black">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] text-slate-500 font-bold">Total Vendido</p>
+            <p id="res-total" class="text-xl font-black">0,00 Bs.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] text-slate-500 font-bold">Aum. / Reb.</p>
+            <p id="res-ajustes" class="text-xl font-black text-indigo-700">0,00 Bs.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 owner-only">
+            <p class="text-[11px] text-slate-500 font-bold">Ganancia Bruta</p>
+            <p id="res-ganancia" class="text-xl font-black text-emerald-700">0,00 Bs.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 owner-only">
+            <p class="text-[11px] text-slate-500 font-bold">Gastos Empresa</p>
+            <p id="res-gastos" class="text-xl font-black text-rose-600">0,00 Bs.</p>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 owner-only">
+            <p class="text-[11px] text-emerald-800 font-bold">Ganancia Neta</p>
+            <p id="res-ganancia-neta" class="text-xl font-black text-emerald-800">0,00 Bs.</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 owner-only">
+            <p class="text-[11px] text-slate-500 font-bold">Margen</p>
+            <p id="res-margen" class="text-xl font-black text-emerald-700">0%</p>
+          </div>
+        </div>
+
+        <div class="owner-only flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+          <button id="btn-pdf-general" type="button" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Descargar PDF general</button>
+          <select id="pdf-user-select" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold"><option value="">Seleccionar vendedor / usuario</option></select>
+          <button id="btn-pdf-user" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">PDF por usuario</button>
+          <p class="w-full text-[11px] text-slate-500">Se abrirá la ventana de impresión; elige “Guardar como PDF”. Se respetan los filtros de fechas.</p>
+        </div>
+        <div class="owner-only grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+          <div>
+            <h3 class="text-sm font-black mb-2">Desglose por Usuario</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 font-bold">
+                  <tr>
+                    <th class="p-2">Usuario</th>
+                    <th class="p-2 text-right">Boletas</th>
+                    <th class="p-2 text-right">Aum. / Reb.</th>
+                    <th class="p-2 text-right">Ganancia</th>
+                    <th class="p-2 text-right">Margen</th>
+                  </tr>
+                </thead>
+                <tbody id="res-usuarios-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-sm font-black mb-2">Productos Más Vendidos y Ganancias</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 font-bold">
+                  <tr>
+                    <th class="p-2">Producto</th>
+                    <th class="p-2 text-right">Cant.</th>
+                    <th class="p-2 text-right">Ganancia</th>
+                  </tr>
+                </thead>
+                <tbody id="res-top-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <h3 class="text-sm font-black text-rose-700">Boletas No Entregadas / Rechazadas (No suman al total ni a la ganancia)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-rose-50 text-rose-900 font-bold">
+                <tr>
+                  <th class="p-2">Boleta</th>
+                  <th class="p-2">Fecha</th>
+                  <th class="p-2">Vendedor</th>
+                  <th class="p-2">Cliente</th>
+                  <th class="p-2">Observación</th>
+                  <th class="p-2 text-right">Monto ref.</th>
+                </tr>
+              </thead>
+              <tbody id="res-rechazados-tbody" class="divide-y divide-rose-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: FALTANTES (Solo Dueño) -->
+    <section id="tab-faltantes" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black">Productos Vendidos Fuera de Stock (Faltantes)</h2>
+            <p class="text-[11px] text-slate-500">Lista de preventa: productos extra vendidos cuando no había suficiente stock, para saber qué comprar o reponer.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="falt-vendedor" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+              <option value="">Todos los vendedores</option>
+            </select>
+            <input id="falt-desde" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <input id="falt-hasta" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <button id="btn-falt-limpiar-filtros" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Todo</button>
+            <button id="btn-falt-borrar-lista" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Borrar lista filtrada</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2 text-center">Comprado</th>
+                <th class="p-2">Boleta</th>
+                <th class="p-2">Fecha</th>
+                <th class="p-2">Vendedor</th>
+                <th class="p-2">Producto</th>
+                <th class="p-2 text-right">Cant. faltante</th>
+                <th class="p-2">Estado</th>
+                <th class="p-2">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="faltantes-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: STOCK ALMACÉN (Solo Dueño) -->
+    <section id="tab-stock" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black">Productos en Stock (Almacén)</h2>
+            <p class="text-[11px] text-slate-500">Muestra solo productos y variantes con stock mayor a 0 (enteros o fracciones), ordenados por categoría y alfabéticamente.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="stock-buscar" type="search" placeholder="Buscar producto, categoría o variante..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs" />
+            <select id="stock-categoria" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold"></select>
+            <select id="stock-orden" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+              <option value="categoria">Orden: Categoría → A–Z</option>
+              <option value="alfabetico">Orden: Alfabético (A–Z)</option>
+            </select>
+          </div>
+        </div>
+        <div id="stock-lista" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB: GASTOS DE LA EMPRESA (Solo Dueño) -->
+    <section id="tab-gastos" class="tab-section hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-black">Gastos de la Empresa</h2>
+          <p class="text-[11px] text-slate-500">Registra los gastos por fecha con su detalle. Se descuentan automáticamente de la ganancia neta en Resumen y en el PDF general.</p>
+        </div>
+        <form id="form-gasto" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input id="gasto-fecha" type="date" required class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+          <input id="gasto-detalle" type="text" required placeholder="Detalle del gasto (ej. Transporte, Bolsas)" class="sm:col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <input id="gasto-monto" type="number" step="0.01" min="0.01" required placeholder="Monto (Bs.)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          <button type="submit" class="sm:col-span-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">+ Registrar Gasto</button>
+        </form>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <input id="gasto-desde" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input id="gasto-hasta" type="date" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <button id="btn-gasto-todo" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">Todo</button>
+          <span class="ml-auto text-xs font-black text-rose-700">Total gastos: <span id="gasto-total">0,00 Bs.</span></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2">Fecha</th>
+                <th class="p-2">Detalle</th>
+                <th class="p-2 text-right">Monto</th>
+                <th class="p-2">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="gastos-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal de Login / Gestión de Jerarquías -->
+  <div id="auth-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-black">Iniciar Sesión — Distribuidora Aracena</h2>
+        <button id="btn-close-auth" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-900">Cerrar</button>
+      </div>
+
+      <form id="form-login" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Contraseña</label>
+          <input id="login-password" type="password" required placeholder="Ingresa tu contraseña" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">
+          Entrar
+        </button>
+      </form>
+
+      <div id="owner-auth-panel" class="hidden border-t border-slate-200 pt-3 space-y-3">
+        <h3 class="text-xs font-black uppercase text-slate-600">Gestión de Jerarquías (Solo Dueño)</h3>
+        <p class="text-[11px] text-slate-500">El Dueño principal es permanente; puedes cambiar su nombre y contraseña, pero no eliminarlo.</p>
+        <div id="owners-list" class="space-y-1.5"></div>
+        <div class="flex gap-2">
+          <input id="new-owner-name" type="text" placeholder="Nombre del dueño" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <input id="new-owner-pass" type="text" placeholder="Contraseña" class="w-32 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <button id="btn-add-owner" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Dueño</button>
+        </div>
+        <h4 class="text-[11px] font-black uppercase text-slate-500">Vendedores</h4>
+        <div class="space-y-2">
+          <div class="flex gap-2">
+            <input id="new-seller-name" type="text" placeholder="Nombre vendedor (ej. Vendedor 1)" class="flex-1 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <input id="new-seller-pass" type="text" placeholder="Contraseña" class="w-32 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <button id="btn-add-seller" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Vendedor</button>
+          </div>
+          <div id="sellers-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Venta (todas las jerarquías) -->
+  <div id="edit-venta-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="edit-venta-title" class="text-base font-black">Editar Venta</h2>
+        <button id="btn-close-edit-venta" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-900">Cerrar</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="edit-venta-fecha" type="date" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+        <input id="edit-venta-cliente" type="text" placeholder="Cliente" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+        <input id="edit-venta-celular" type="text" placeholder="Celular" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <select id="edit-venta-add-prod" class="flex-1 min-w-[180px] rounded-xl border border-slate-300 px-3 py-2 text-xs"></select>
+        <input id="edit-venta-add-qty" type="number" min="0.01" step="0.01" value="1" class="w-20 rounded-xl border border-slate-300 px-2 py-2 text-xs" />
+        <button id="btn-edit-venta-add-item" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Agregar</button>
+      </div>
+      <div id="edit-venta-items" class="divide-y divide-slate-100 max-h-[260px] overflow-y-auto"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+        <span class="text-sm font-black">TOTAL: <span id="edit-venta-total">0,00 Bs.</span></span>
+        <button id="btn-save-edit-venta" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Crear / Editar Producto (Solo Dueño) -->
+  <div id="prod-modal" class="fixed inset-0 z-50 bg-slate-950/75 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 id="prod-modal-title" class="text-base font-black">Agregar Producto</h2>
+        <button id="btn-close-prod-modal" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-900">Cerrar</button>
+      </div>
+      <form id="form-producto" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre del producto</label>
+            <input id="prod-nombre" type="text" required placeholder="Nombre del producto" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Categoría</label>
+            <select id="prod-categoria" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Stock</label>
+            <input id="prod-stock" type="number" step="0.25" min="0" required placeholder="Stock" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">P. Compra</label>
+            <input id="prod-compra" type="number" step="0.01" min="0" placeholder="P. Compra" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">P. Venta</label>
+            <input id="prod-venta" type="number" step="0.01" min="0" required placeholder="P. Venta" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Variaciones (sep. por coma)</label>
+            <input id="prod-variaciones" type="text" placeholder="Ej: Surtido, Media caja" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Stock por variante (opcional, ej. MOGUL → SURTIDO)</label>
+            <div id="prod-var-stocks" class="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs"></div>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Detalle cliente (catálogo)</label>
+            <input id="prod-detalle" type="text" placeholder="Descripción corta para clientes" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <div id="prod-img-preview-wrap" class="w-20 h-20 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden">
+            <img id="prod-img-preview" src="" alt="Vista previa" class="hidden w-full h-full object-contain" />
+            <span id="prod-img-placeholder" class="text-[10px] text-slate-400 text-center px-1">Sin imagen</span>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="cursor-pointer rounded-xl border border-dashed border-slate-300 hover:bg-slate-50 px-3 py-2 text-xs font-bold text-center">
+              Seleccionar imagen
+              <input id="prod-imagen" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-clear-prod-img" type="button" class="text-[11px] font-bold text-rose-600 hover:underline hidden text-left">Quitar imagen</button>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button id="btn-cancel-prod-modal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'aracena_pos_state_v1';
+    const AUTH_KEY = 'aracena_pos_auth_v1';
+    const SESSION_KEY = 'aracena_pos_session_v1';
+    const IDB_NAME = 'aracena_pos_idb_v1';
+    const IDB_STORE = 'kv';
+
+    const DEFAULT_STATE = {
+      categorias: ['Golosinas', 'Mercerías', 'Abarrotes', 'General'],
+      categoriaOrden: ['Golosinas', 'Mercerías', 'Abarrotes', 'General'],
+      mostrarPreciosCliente: true,
+      productos: [
+        { id: 'p1', nombre: 'CAJA PURO', categoria: 'Golosinas', compra: 410, venta: 480, menor: 500, stock: 12, activo: true, variaciones: ['Caja x24', 'Media caja'], detalle: 'Chocolate puro surtido', imagen: '' },
+        { id: 'p2', nombre: 'BON O BON', categoria: 'Golosinas', compra: 40, venta: 49, menor: 55, stock: 30, activo: true, variaciones: ['Original', 'Águila'], detalle: 'Bombón relleno de maní', imagen: '' }
+      ],
+      clientes: [{ id: 'c1', nombre: 'N/A', celular: 'N/A' }],
+      ventas: [],
+      faltantes: [],
+      gastos: [],
+      appliedBackups: [],
+      correlativo: 1,
+      logoDataUrl: '',
+      qrDataUrl: '',
+      sync: { enabled: true, room: 'aracena-main' }
+    };
+
+    const DEFAULT_AUTH = {
+      owners: [
+        { id: 'o1', name: 'Dueño principal', pass: '' }
+      ],
+      sellers: []
+    };
+
+    // IndexedDB helpers (soporta catálogos grandes con imágenes base64 sin perder datos al cerrar)
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('No IndexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbSet(key, value) {
+      try {
+        const db = await idbOpen();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {
+        return false;
+      }
+    }
+
+
+    function hoyLocal() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+    async function enviarArchivo() {
+      if (!session) return openAuthModal(true);
+      const data = isOwner()
+        ? { type: 'ARACENA_PRODUCTS_ONLY', state: { categorias: state.categorias, productos: state.productos.map(({ compra, ...p }) => p) } }
+        : { type: 'SELLER_BACKUP', backupId: 'bk_' + Date.now(), exportedBy: session.name, exportedRole: 'seller',
+            state: { ventas: state.ventas.filter(v => v.vendedor === session.name), clientes: state.clientes } };
+      const nombre = (isOwner() ? 'catalogo' : 'pedidos_' + session.name.replace(/[^\p{L}\p{N}]+/gu, '_')) + '_' + hoyLocal() + '.txt';
+      const file = new File([JSON.stringify(data)], nombre, { type: 'text/plain' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { return await navigator.share({ files: [file] }); }
+        catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = nombre; a.click();
+      showToast('Archivo guardado en Descargas.');
+    }
+
+    // Primera vez en este celular: crear el usuario local
+    function primerUso() {
+      if (authState.owners.some(u => u.pass) || authState.sellers.length) return;
+      const dueno = confirm('¿Este celular es de un DUEÑO?\n\nAceptar = Dueño\nCancelar = Vendedor');
+      const nombre = (prompt('Tu nombre:') || '').trim();
+      const pass = (prompt('Crea una contraseña:') || '').trim();
+      if (!nombre || !pass) return alert('Faltan datos. Vuelve a abrir la app.');
+      if (dueno) Object.assign(authState.owners.find(u => u.id === 'o1'), { name: nombre, pass });
+      else authState.sellers.push({ id: 's_' + Date.now(), name: nombre, pass });
+      saveAuth(false);
+    }
+
+    async function idbGet(key) {
+      try {
+        const db = await idbOpen();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    let state = loadStateSync();
+    window.state = state;
+    let authState = loadAuth();
+    let session = loadSession();
+    let carrito = [];
+    let reciboActual = null;
+    let editingProductId = null;
+    let pendingProductImage = '';
+    let editingVentaId = null;
+    let editingVentaItems = [];
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('aracena_pos_channel') : null;
+
+    function normalizeState(parsed) {
+      const merged = {
+        ...structuredClone(DEFAULT_STATE),
+        ...(parsed || {}),
+        sync: { ...DEFAULT_STATE.sync, ...(parsed?.sync || {}) }
+      };
+      if (!Array.isArray(merged.categorias) || !merged.categorias.length) merged.categorias = [...DEFAULT_STATE.categorias];
+      if (!Array.isArray(merged.categoriaOrden)) merged.categoriaOrden = [...merged.categorias];
+      merged.categorias.forEach(c => { if (!merged.categoriaOrden.includes(c)) merged.categoriaOrden.push(c); });
+      merged.categoriaOrden = merged.categoriaOrden.filter(c => merged.categorias.includes(c));
+      if (typeof merged.mostrarPreciosCliente !== 'boolean') merged.mostrarPreciosCliente = true;
+      if (!Array.isArray(merged.productos)) merged.productos = [];
+      merged.productos = merged.productos.map(p => ({ ...p, activo: p.activo !== false }));
+      if (!Array.isArray(merged.clientes)) merged.clientes = [{ id: 'c1', nombre: 'N/A', celular: 'N/A' }];
+      if (!Array.isArray(merged.ventas)) merged.ventas = [];
+      if (!Array.isArray(merged.faltantes)) merged.faltantes = [];
+      if (!Array.isArray(merged.gastos)) merged.gastos = [];
+      if (!Array.isArray(merged.appliedBackups)) merged.appliedBackups = [];
+      return merged;
+    }
+
+    function loadStateSync() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return normalizeState(DEFAULT_STATE);
+        return normalizeState(JSON.parse(raw));
+      } catch {
+        return normalizeState(DEFAULT_STATE);
+      }
+    }
+
+    function loadAuth() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        if (!raw) return structuredClone(DEFAULT_AUTH);
+        const parsed = JSON.parse(raw);
+        const owners = Array.isArray(parsed.owners) && parsed.owners.length ? parsed.owners : structuredClone(DEFAULT_AUTH.owners);
+        if (!owners.some(u => u.id === 'o1')) owners.unshift(structuredClone(DEFAULT_AUTH.owners[0]));
+        const principal = owners.find(u => u.id === 'o1');
+        if (!principal.pass) principal.pass = '';
+        return {
+          owners,
+          sellers: Array.isArray(parsed.sellers) ? parsed.sellers : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_AUTH);
+      }
+    }
+
+    function loadSession() {
+      try {
+        return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function saveState(broadcast = true) {
+      state = normalizeState(state);
+      window.state = state;
+      idbSet(STORAGE_KEY, state);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Si localStorage se llena por imágenes base64, IndexedDB conserva todo igualmente.
+      }
+      if (broadcast && bc) bc.postMessage({ type: 'state', state });
+    }
+
+    function saveAuth(broadcast = true) {
+      if (!Array.isArray(authState.owners)) authState.owners = [];
+      if (!authState.owners.some(u => u.id === 'o1')) authState.owners.unshift(structuredClone(DEFAULT_AUTH.owners[0]));
+      const principal = authState.owners.find(u => u.id === 'o1');
+      if (!principal.pass) principal.pass = '';
+      authState.sellers = Array.isArray(authState.sellers) ? authState.sellers : [];
+      localStorage.setItem(AUTH_KEY, JSON.stringify(authState));
+      idbSet(AUTH_KEY, authState);
+      validateSession();
+      if (broadcast && bc) bc.postMessage({ type: 'auth', auth: authState });
+    }
+
+    function validateSession() {
+      if (!session) return;
+      let valid = false;
+      if (session.role === 'owner') valid = authState.owners.some(u => u.id === session.id && u.pass);
+      if (session.role === 'seller') valid = authState.sellers.some(u => u.id === session.id && u.pass);
+      if (!valid) {
+        session = null;
+        localStorage.removeItem(SESSION_KEY);
+        openAuthModal(true);
+      }
+    }
+
+    function isOwner() { return session?.role === 'owner'; }
+    function isSeller() { return session?.role === 'seller'; }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function formatBs(n) {
+      return Number(n || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Bs.';
+    }
+
+    function formatCantidad(value) {
+      const n = Number(value) || 0;
+      const fractions = [[0.5,'1/2'],[1/3,'1/3'],[0.25,'1/4'],[0.2,'1/5'],[0.1,'1/10'],[0.75,'3/4'],[2/3,'2/3']];
+      const whole = Math.floor(n + 0.000001); const part = n - whole;
+      const match = fractions.find(([v]) => Math.abs(part - v) < 0.0008);
+      if (match) return `${whole ? whole + ' ' : ''}${match[1]}`;
+      return Number(n.toFixed(3)).toString();
+    }
+
+    function numeroALetrasBs(num) {
+      const n = Math.abs(Number(num) || 0);
+      const totalCentavos = Math.round(n * 100);
+      const entero = Math.floor(totalCentavos / 100);
+      const cent = totalCentavos % 100;
+      const unidades = ['CERO','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE','VEINTIUNO','VEINTIDÓS','VEINTITRÉS','VEINTICUATRO','VEINTICINCO','VEINTISÉIS','VEINTISIETE','VEINTIOCHO','VEINTINUEVE'];
+      const decenas = ['','','VEINTE','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'];
+      const centenas = ['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+      const under100 = x => x < 30 ? unidades[x] : decenas[Math.floor(x/10)] + (x%10 ? ' Y ' + unidades[x%10] : '');
+      const under1000 = x => x === 100 ? 'CIEN' : (x < 100 ? under100(x) : centenas[Math.floor(x/100)] + (x%100 ? ' ' + under100(x%100) : ''));
+      const words = x => {
+        if (x < 1000) return under1000(x);
+        if (x < 1000000) { const a=Math.floor(x/1000), b=x%1000; return (a===1?'MIL':words(a)+' MIL') + (b?' '+under1000(b):''); }
+        if (x < 1000000000) { const a=Math.floor(x/1000000), b=x%1000000; return (a===1?'UN MILLÓN':words(a)+' MILLONES') + (b?' '+words(b):''); }
+        return String(x);
+      };
+      return `${words(entero)} ${String(cent).padStart(2, '0')}/100 BOLIVIANOS`;
+    }
+
+    function setupChannel() {
+      if (!bc) return;
+      bc.onmessage = (ev) => {
+        if (ev.data?.type === 'state' && ev.data.state) {
+          state = normalizeState(ev.data.state);
+          window.state = state;
+          refreshAll();
+        }
+        if (ev.data?.type === 'auth' && ev.data.auth) {
+          authState = ev.data.auth;
+          validateSession();
+          renderAuthPanel();
+        }
+      };
+    }
+
+    function openAuthModal(force = false) {
+      const modal = document.getElementById('auth-modal');
+      document.getElementById('login-password').value = '';
+      document.getElementById('btn-close-auth').classList.toggle('hidden', force && !session);
+      renderAuthPanel();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeAttr(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+
+    function renderAuthPanel() {
+      const panel = document.getElementById('owner-auth-panel');
+      panel.classList.toggle('hidden', !isOwner());
+      if (!isOwner()) return;
+
+      const ownersEl = document.getElementById('owners-list');
+      ownersEl.innerHTML = authState.owners.map((u, i) => `
+        <div class="flex items-center gap-2 text-xs bg-slate-50 rounded px-2 py-1">
+          <input type="text" value="${escapeAttr(u.name)}" aria-label="Nombre del dueño" onchange="updateOwnerName(${i}, this.value)" class="w-28 rounded border px-2 py-1" />
+          <input type="password" value="${escapeAttr(u.pass)}" placeholder="Contraseña" onchange="updateOwnerPass(${i}, this.value)" class="flex-1 rounded border px-2 py-1" />
+          ${u.id === 'o1' ? '<span class="text-emerald-700 font-bold">Principal · fijo</span>' : `<button type="button" onclick="removeOwner('${u.id}')" class="text-rose-600 font-bold">Eliminar</button>`}
+        </div>
+      `).join('');
+
+      const sellersEl = document.getElementById('sellers-list');
+      sellersEl.innerHTML = authState.sellers.map((u, i) => `
+        <div class="flex flex-wrap items-center gap-2 text-xs bg-slate-50 px-2 py-1 rounded">
+          <input type="text" value="${escapeAttr(u.name || '')}" placeholder="Nombre vendedor" onchange="updateSellerName(${i}, this.value)" class="flex-1 min-w-24 rounded border px-2 py-1" />
+          <input type="text" value="${escapeAttr(u.pass || '')}" placeholder="Contraseña" onchange="updateSellerPass(${i}, this.value)" class="flex-1 min-w-24 rounded border px-2 py-1" />
+          <button type="button" onclick="removeSeller('${u.id}')" class="text-rose-600 font-bold">Eliminar</button>
+        </div>
+      `).join('');
+    }
+
+    window.updateOwnerPass = (i, pass) => { if (!pass.trim()) return showToast('La contraseña no puede quedar vacía.'); authState.owners[i].pass = pass.trim(); saveAuth(); renderAuthPanel(); showToast('Contraseña de dueño actualizada.'); };
+    window.updateOwnerName = (i, name) => { if (!name.trim()) return showToast('El nombre no puede quedar vacío.'); authState.owners[i].name = name.trim(); if (session?.role === 'owner' && session.id === authState.owners[i].id) { session.name = name.trim(); localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } saveAuth(); applyPermissions(); renderAuthPanel(); showToast('Nombre de dueño actualizado.'); };
+    window.removeOwner = (id) => { if (!isOwner() || id === 'o1') return; if (id === session.id) return showToast('No puedes eliminar el perfil con el que iniciaste sesión.'); authState.owners = authState.owners.filter(u => u.id !== id); saveAuth(); renderAuthPanel(); showToast('Perfil de dueño eliminado.'); };
+    window.updateSellerName = (i, name) => { if (!name.trim()) return showToast('El nombre no puede quedar vacío.'); authState.sellers[i].name=name.trim(); if (session?.id === authState.sellers[i].id) { session.name=name.trim(); localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } saveAuth(); renderAuthPanel(); applyPermissions(); };
+    window.updateSellerPass = (i, pass) => { if (!pass.trim()) return showToast('La contraseña no puede quedar vacía.'); authState.sellers[i].pass=pass.trim(); saveAuth(); showToast('Contraseña de vendedor actualizada.'); };
+    window.removeSeller = (id) => { if (!isOwner()) return; if (session?.id === id) return showToast('No puedes eliminar el vendedor con el que iniciaste sesión.'); authState.sellers = authState.sellers.filter(s => s.id !== id); saveAuth(); renderAuthPanel(); showToast('Vendedor eliminado.'); };
+
+    function applyPermissions() {
+      const owner = isOwner();
+      const canBackup = isOwner() || isSeller();
+      const authBtn = document.getElementById('btn-open-auth');
+      const logoutBtn = document.getElementById('btn-logout');
+
+      if (session) {
+        authBtn.textContent = `Sesión iniciada · ${session.name}`;
+        logoutBtn.classList.remove('hidden');
+      } else {
+        authBtn.textContent = 'Iniciar sesión';
+        logoutBtn.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', !owner));
+      document.getElementById('btn-reset-ventas').classList.toggle('hidden', !owner);
+      document.getElementById('nueva-cat-wrap').classList.toggle('hidden', !owner);
+      document.getElementById('lbl-import-json').classList.toggle('hidden', !canBackup);
+      document.getElementById('btn-enviar').classList.toggle('hidden', !session);
+      document.getElementById('btn-enviar').textContent = owner ? 'Enviar catálogo a vendedores' : 'Enviar mis pedidos';
+      const exportBtn = document.getElementById('btn-export-json');
+      exportBtn.classList.toggle('hidden', !canBackup);
+      exportBtn.textContent = owner ? 'Exportar Respaldo Completo (JSON)' : 'Exportar Ventas (JSON)';
+      document.getElementById('import-mode').classList.toggle('hidden', !canBackup);
+      if (!owner) {
+        const importMode = document.getElementById('import-mode');
+        if (importMode) importMode.value = 'merge';
+      }
+      document.getElementById('lbl-upload-logo').classList.toggle('hidden', !owner);
+      document.getElementById('lbl-upload-qr').classList.toggle('hidden', !owner);
+      // #form-producto vive dentro de #prod-modal (solo Dueño)
+    }
+
+    function switchTab(tabName) {
+      if ((tabName === 'productos' || tabName === 'faltantes') && !isOwner()) {
+        return showToast('Solo el Dueño puede acceder a esa pestaña.');
+      }
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabName));
+      if (tabName === 'recibo') renderRecibo();
+      if (tabName === 'catalogo') renderCatalogo();
+      if (tabName === 'ventas') renderVentas();
+      if (tabName === 'resumen') renderResumen();
+      if (tabName === 'faltantes') renderFaltantes();
+      if (tabName === 'stock') renderStockAlmacen();
+      if (tabName === 'gastos') renderGastos();
+    }
+
+    function renderCategorias() {
+      const opts = ['<option value="">Todas</option>', ...state.categorias.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`)].join('');
+      document.getElementById('pos-categoria').innerHTML = opts;
+      document.getElementById('prod-categoria').innerHTML = state.categorias.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join('');
+      const catList=document.getElementById('categorias-list');
+      if (catList) catList.innerHTML = state.categorias.map(c => `<span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px]">${escapeAttr(c)}<button type="button" onclick="deleteCategory(${JSON.stringify(c).replace(/"/g,'&quot;')})" class="text-rose-600 font-black" title="Eliminar categoría">×</button></span>`).join('');
+      if (catList) catList.classList.toggle('hidden', !isOwner());
+    }
+
+    window.deleteCategory = (name) => {
+      if (!isOwner()) return;
+      if (state.productos.some(p => p.categoria === name)) return showToast('No se puede eliminar: hay productos asignados. Cambia primero su categoría.');
+      if (!confirm(`¿Eliminar la categoría ${name}?`)) return;
+      state.categorias = state.categorias.filter(c => c !== name);
+      state.categoriaOrden = (state.categoriaOrden || []).filter(c => c !== name);
+      saveState(); renderCategorias(); renderPosProductos(); renderCatalogo(); showToast('Categoría eliminada.');
+    };
+
+    function renderClientesDatalist() {
+      const sortedCli = state.clientes.slice().sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' }));
+      document.getElementById('clientes-datalist').innerHTML = sortedCli.map(c => `<option value="${escapeAttr(c.nombre)}"></option>`).join('');
+      const cliSel = document.getElementById('pos-cliente-select');
+      if (cliSel) {
+        cliSel.innerHTML = '<option value="">Elegir...</option>' + sortedCli.map(c => `<option value="${escapeAttr(c.id)}">${escapeAttr(c.nombre)}</option>`).join('');
+      }
+      document.getElementById('clientes-tbody').innerHTML = state.clientes.map(c => {
+        const ventasCli = (state.ventas || []).filter(v => String(v.cliente || '').trim().toLowerCase() === String(c.nombre || '').trim().toLowerCase());
+        const numVentas = ventasCli.length;
+        const montoComprado = ventasCli.reduce((acc, v) => acc + Number(v.total || 0), 0);
+        return `
+        <tr>
+          <td class="p-2 font-bold">${escapeAttr(c.nombre)}</td>
+          <td class="p-2">${escapeAttr(c.celular || 'N/A')}</td>
+          <td class="p-2 text-right font-bold">${numVentas}</td>
+          <td class="p-2 text-right font-bold text-emerald-700">${formatBs(montoComprado)}</td>
+          <td class="p-2 owner-only">
+            ${c.nombre !== 'N/A' ? `<button type="button" onclick="deleteCliente('${c.id}')" class="text-rose-600 font-bold">Eliminar</button>` : ''}
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    window.deleteCliente = (id) => {
+      if (!isOwner()) return;
+      state.clientes = state.clientes.filter(c => c.id !== id);
+      saveState();
+      renderClientesDatalist();
+    };
+
+    function renderPosProductos() {
+      const q = (document.getElementById('pos-buscar').value || '').toLowerCase();
+      const cat = document.getElementById('pos-categoria').value;
+
+      const list = state.productos
+        .filter(p => {
+          if (p.activo === false) return false;
+          if (cat && p.categoria !== cat) return false;
+          if (q && !String(p.nombre || '').toLowerCase().includes(q)) return false;
+          return true;
+        })
+        .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' }));
+
+      document.getElementById('pos-productos-grid').innerHTML = list.map(p => {
+        const price = Number(p.venta);
+        const vars = Array.isArray(p.variaciones) ? p.variaciones.filter(Boolean) : [];
+        return `
+          <div class="border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-2 bg-slate-50">
+            <div>
+              <p class="text-xs font-black leading-snug">${escapeAttr(p.nombre)}</p>
+              ${isOwner() ? `<p class="text-[11px] ${Number(p.stock) <= 0 ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stock: ${p.stock}${Number(p.stock) <= 0 ? ' · ¡Stock agotado!' : ''}</p>` : ''}
+              <p class="text-xs font-extrabold text-emerald-700 mt-0.5">${formatBs(price)}</p>
+            </div>
+            <div class="flex gap-1"><select id="qty-preset-${p.id}" onchange="document.getElementById('qty-${p.id}').value=this.value" class="rounded-lg border border-slate-300 bg-white px-1 py-1 text-[11px]"><option value="1">1</option><option value="0.5">1/2</option><option value="0.333333">1/3</option><option value="0.25">1/4</option><option value="0.2">1/5</option><option value="0.1">1/10</option></select><input id="qty-${p.id}" type="number" min="0.01" step="0.01" value="1" placeholder="Cantidad" class="min-w-0 flex-1 rounded-lg border border-slate-300 px-2 py-1 text-[11px]" /></div>
+            ${vars.length ? `
+              <select id="var-${p.id}" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px]">
+                ${vars.map((v, idx) => `<option value="${escapeAttr(v)}" ${idx === 0 ? 'selected' : ''}>${escapeAttr(v)}</option>`).join('')}
+              </select>
+            ` : ''}
+            <button type="button" onclick="addToCart('${p.id}')" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Agregar</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addToCart = (prodId) => {
+      const p = state.productos.find(x => x.id === prodId);
+      if (!p || p.activo === false) return;
+      const sel = document.getElementById(`var-${prodId}`);
+      const variacion = sel ? sel.value : '';
+      const pu = Number(p.venta);
+      const qtyInput = document.getElementById(`qty-${prodId}`);
+      const cantidad = Math.max(0.01, Number(qtyInput?.value || 1));
+
+      const existing = carrito.find(item => item.prodId === p.id && item.variacion === variacion && item.pu === pu);
+      if (existing) {
+        existing.cant = Number((existing.cant + cantidad).toFixed(3));
+      } else {
+        carrito.push({ prodId: p.id, nombre: p.nombre, variacion, cant: cantidad, pu, ajuste: 0, compra: Number(p.compra) || 0 });
+      }
+      renderCarrito();
+      if (isOwner() && Number(p.stock) <= 0) {
+        showToast(`Aviso: "${p.nombre}" no tiene stock disponible (venta permitida).`);
+      }
+    };
+
+    window.changeCartQty = (idx, delta) => {
+      if (!carrito[idx]) return;
+      carrito[idx].cant = Math.max(0.01, Number((carrito[idx].cant + delta).toFixed(3)));
+      renderCarrito();
+    };
+
+    window.setCartQty = (idx, value) => { if (!carrito[idx]) return; const n=Number(value); if (n>0) carrito[idx].cant=Number(n.toFixed(3)); renderCarrito(); };
+    window.setCartAdjustment = (idx, value) => { if (!carrito[idx]) return; carrito[idx].ajuste=Number(value)||0; renderCarrito(); };
+    window.setCartVariation = (idx, value) => { if (!carrito[idx]) return; carrito[idx].variacion = String(value ?? '').trim(); renderCarrito(); };
+
+    window.moveCartItem = (idx, dir) => {
+      const target = idx + dir;
+      if (target < 0 || target >= carrito.length) return;
+      const temp = carrito[idx];
+      carrito[idx] = carrito[target];
+      carrito[target] = temp;
+      renderCarrito();
+    };
+
+    window.removeCartItem = (idx) => {
+      carrito.splice(idx, 1);
+      renderCarrito();
+    };
+
+    function renderCarrito() {
+      document.getElementById('pos-boleta-preview').textContent = `Boleta #${state.correlativo}`;
+      const el = document.getElementById('carrito-items');
+      if (!carrito.length) {
+        el.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Carrito vacío</p>';
+        document.getElementById('carrito-total').textContent = formatBs(0);
+        return;
+      }
+      let total = 0;
+      el.innerHTML = carrito.map((item, i) => {
+        const subt = item.cant * item.pu + Number(item.ajuste || 0);
+        total += subt;
+        return `
+          <div class="py-2 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <p class="font-black">${escapeAttr(item.nombre)}</p>
+              ${(() => {
+                const prod = state.productos.find(p => p.id === item.prodId);
+                const vars = prod && Array.isArray(prod.variaciones) ? prod.variaciones.filter(Boolean) : [];
+                if (vars.length) {
+                  const activeVar = item.variacion && vars.includes(item.variacion) ? item.variacion : vars[0];
+                  return `<div class="mt-0.5"><label class="text-[10px] text-slate-500">Var.: <select onchange="setCartVariation(${i}, this.value)" class="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px]">
+                    ${vars.map(v => `<option value="${escapeAttr(v)}" ${v === activeVar ? 'selected' : ''}>${escapeAttr(v)}</option>`).join('')}
+                  </select></label></div>`;
+                }
+                return '';
+              })()}
+              <p class="text-[11px] text-slate-600">P/U ${formatBs(item.pu)} · Subtotal ${formatBs(subt)}</p>
+              <label class="text-[10px] text-slate-500">Cant. <input type="number" min="0.01" step="0.01" value="${item.cant}" onchange="setCartQty(${i},this.value)" class="w-16 rounded border px-1 py-0.5" /></label>
+              <label class="text-[10px] text-slate-500">Ajuste Bs. <input type="text" inputmode="text" autocomplete="off" enterkeyhint="done" aria-label="Ajuste en bolivianos, admite valores negativos" value="${Number(item.ajuste||0)}" onchange="setCartAdjustment(${i},this.value)" class="w-20 rounded border px-1 py-0.5" /></label>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="moveCartItem(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Subir fila" class="px-1.5 py-0.5 rounded bg-slate-200 font-bold disabled:opacity-30">↑</button>
+              <button type="button" onclick="moveCartItem(${i}, 1)" ${i === carrito.length - 1 ? 'disabled' : ''} title="Bajar fila" class="px-1.5 py-0.5 rounded bg-slate-200 font-bold disabled:opacity-30">↓</button>
+              <button type="button" onclick="changeCartQty(${i}, -1)" class="px-1.5 py-0.5 rounded bg-slate-200 font-bold">-</button>
+              <button type="button" onclick="changeCartQty(${i}, 1)" class="px-1.5 py-0.5 rounded bg-slate-200 font-bold">+</button>
+              <span class="w-20 text-right font-black">${formatBs(subt)}</span>
+              <button type="button" onclick="removeCartItem(${i})" class="text-rose-600 font-bold ml-1">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('carrito-total').textContent = formatBs(total);
+    }
+
+    function registrarVenta() {
+      if (!session) return openAuthModal(true);
+      if (!carrito.length) return showToast('Agrega al menos un producto.');
+
+      const fecha = document.getElementById('pos-fecha').value || hoyLocal();
+      const cliente = (document.getElementById('pos-cliente').value || 'N/A').trim() || 'N/A';
+      const celular = (document.getElementById('pos-celular').value || 'N/A').trim() || 'N/A';
+
+      if (cliente !== 'N/A' && !state.clientes.some(c => c.nombre.toLowerCase() === cliente.toLowerCase())) {
+        state.clientes.push({ id: 'c_' + Date.now(), nombre: cliente, celular });
+      }
+
+      const ventaId = 'v_' + Date.now();
+      const nuevosFaltantes = [];
+      let total = 0;
+      let ganancia = 0;
+      const items = carrito.map(item => {
+        const subt = item.cant * item.pu + Number(item.ajuste || 0);
+        const costo = item.cant * (Number(item.compra) || 0);
+        total += subt;
+        ganancia += (subt - costo);
+        const prod = state.productos.find(p => p.id === item.prodId);
+        let stockDescontado = 0;
+        let faltanteCant = 0;
+        if (prod) {
+          const stockActual = Math.max(0, Number(prod.stock || 0));
+          stockDescontado = Math.min(stockActual, Number(item.cant || 0));
+          faltanteCant = Number((Number(item.cant || 0) - stockDescontado).toFixed(3));
+          prod.stock = Math.max(0, Number((stockActual - stockDescontado).toFixed(2)));
+          if (faltanteCant > 0) {
+            nuevosFaltantes.push({
+              id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              ventaId,
+              boleta: state.correlativo,
+              fecha,
+              vendedor: session.name,
+              prodId: prod.id,
+              nombre: prod.nombre,
+              variacion: item.variacion || '',
+              cantidad: faltanteCant,
+              comprado: false
+            });
+          }
+        }
+        return { ...item, subt, stockDescontado, faltanteCant };
+      });
+
+      const venta = {
+        id: ventaId,
+        boleta: state.correlativo,
+        fecha,
+        cliente,
+        celular,
+        vendedor: session.name,
+        role: session.role,
+        items,
+        total,
+        ganancia
+      };
+
+      state.ventas.unshift(venta);
+      if (!Array.isArray(state.faltantes)) state.faltantes = [];
+      if (nuevosFaltantes.length) state.faltantes.unshift(...nuevosFaltantes);
+      state.correlativo += 1;
+      reciboActual = venta;
+      carrito = [];
+      saveState();
+      renderCarrito();
+      renderPosProductos();
+      renderProductosTabla();
+      renderClientesDatalist();
+      const agotados = items
+        .map(it => state.productos.find(p => p.id === it.prodId))
+        .filter(p => p && Number(p.stock) <= 0)
+        .map(p => p.nombre);
+      switchTab('recibo');
+      if (isOwner() && agotados.length) {
+        showToast(`Boleta #${venta.boleta} registrada. ¡Stock agotado en: ${Array.from(new Set(agotados)).join(', ')}!`);
+      } else {
+        showToast(`Boleta #${venta.boleta} registrada.`);
+      }
+    }
+
+    function renderRecibo() {
+      const v = reciboActual || state.ventas[0] || {
+        boleta: state.correlativo,
+        fecha: document.getElementById('pos-fecha').value || hoyLocal(),
+        cliente: 'N/A',
+        celular: 'N/A',
+        items: [],
+        total: 0
+      };
+
+      const rowsHtml = (v.items || []).map(item => `
+        <tr class="receipt-item-row">
+          <td class="receipt-cant">${formatCantidad(item.cant)}</td>
+          <td class="receipt-prod">${escapeAttr(item.nombre)}${item.variacion ? `<div class="receipt-variation">(${escapeAttr(item.variacion)})</div>` : ''}</td>
+          <td class="receipt-subt">${Number(item.subt).toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('receipt-container').innerHTML = `
+        <p class="receipt-title">DISTRIBUIDORA ARACENA</p>
+        <p class="receipt-subtitle">VENTA DE ARTÍCULOS POR MAYOR Y MENOR</p>
+        ${state.logoDataUrl ? `<img src="${state.logoDataUrl}" alt="Logo" class="receipt-logo" />` : ''}
+        <p class="receipt-boleta-label">BOLETA DE ENTREGA</p>
+        <p class="receipt-meta">FECHA: ${escapeAttr(v.fecha)}</p>
+        <p class="receipt-meta">CLIENTE: ${escapeAttr(v.cliente)}</p>
+        <p class="receipt-meta">CEL.: ${escapeAttr(v.celular)}</p>
+        <p class="receipt-meta">LA PAZ - EL ALTO</p>
+        <div class="receipt-divider"></div>
+        <table class="receipt-table">
+          <thead>
+            <tr>
+              <th class="receipt-cant">CANT</th>
+              <th class="receipt-prod">PRODUCTO</th>
+              <th class="receipt-subt">SUBT</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="receipt-total-bar">
+          <span>TOTAL:</span>
+          <span>${Number(v.total).toFixed(2)} Bs.</span>
+        </div>
+        <p class="receipt-son">SON ${numeroALetrasBs(v.total)}</p>
+        ${state.qrDataUrl ? `<img src="${state.qrDataUrl}" alt="QR" class="receipt-qr" />` : ''}
+        <p class="receipt-footer-wa">Pedidos al WhatsApp 73965550</p>
+        <p class="receipt-footer-thanks">GRACIAS POR SU COMPRA</p>
+      `;
+    }
+
+    function renderProductosTabla() {
+      const q = (document.getElementById('prod-buscar').value || '').toLowerCase();
+      const orden = document.getElementById('prod-orden')?.value || 'alfabetico';
+      const owner = isOwner();
+      const rows = state.productos
+        .filter(p => !q || String(p.nombre || '').toLowerCase().includes(q))
+        .sort((a, b) => {
+          if (orden === 'categoria') {
+            const catCmp = String(a.categoria || '').localeCompare(String(b.categoria || ''), 'es', { sensitivity: 'base' });
+            if (catCmp !== 0) return catCmp;
+          }
+          return String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' });
+        });
+      document.getElementById('productos-tbody').innerHTML = rows.map(p => {
+        const gan = (Number(p.venta) || 0) - (Number(p.compra) || 0);
+        const activo = p.activo !== false;
+        return `
+          <tr class="${activo ? '' : 'opacity-60 bg-slate-50'}">
+            <td class="p-2 text-center">
+              <input type="checkbox" ${activo ? 'checked' : ''} onchange="toggleProductActivo('${p.id}', this.checked)" title="Mostrar en Vender y Catálogo Cliente" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+            </td>
+            <td class="p-2 font-bold">${escapeAttr(p.nombre)}${activo ? '' : ' <span class="text-[10px] text-rose-600 font-bold">(Inactivo)</span>'}</td>
+            <td class="p-2">${escapeAttr(p.categoria || '')}</td>
+            <td class="p-2 owner-only">${formatBs(p.compra)}</td>
+            <td class="p-2 font-bold">${formatBs(p.venta)}</td>
+            <td class="p-2">${p.stock}</td>
+            <td class="p-2 owner-only text-emerald-700 font-bold">${formatBs(gan)}</td>
+            <td class="p-2 space-x-1">
+              ${owner ? `<button type="button" onclick="editProduct('${p.id}')" class="text-blue-600 font-bold">Editar</button>` : ''}
+              ${owner ? `<button type="button" onclick="deleteProduct('${p.id}')" class="text-rose-600 font-bold">Borrar</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      applyPermissions();
+    }
+
+    window.toggleProductActivo = (id, checked) => {
+      if (!isOwner()) return;
+      const p = state.productos.find(x => x.id === id);
+      if (!p) return;
+      p.activo = Boolean(checked);
+      saveState();
+      renderProductosTabla();
+      renderPosProductos();
+      renderCatalogo();
+      showToast(p.activo ? `"${p.nombre}" habilitado.` : `"${p.nombre}" oculto en Vender y Cliente.`);
+    };
+
+    function updateProdImgPreview(dataUrl) {
+      const img = document.getElementById('prod-img-preview');
+      const ph = document.getElementById('prod-img-placeholder');
+      const clr = document.getElementById('btn-clear-prod-img');
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+        clr.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+        clr.classList.add('hidden');
+      }
+    }
+
+    function openProdModal(mode = 'create') {
+      if (!isOwner()) return showToast('Solo el Dueño puede gestionar productos.');
+      document.getElementById('prod-modal-title').textContent = mode === 'edit' ? 'Editar Producto' : 'Agregar Producto';
+      const modal = document.getElementById('prod-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProdModal() {
+      const modal = document.getElementById('prod-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingProductId = null;
+      pendingProductImage = '';
+      document.getElementById('form-producto').reset();
+      updateProdImgPreview('');
+    }
+
+    function renderProdVarStocksEditor(vars = [], varStockMap = {}) {
+      const box = document.getElementById('prod-var-stocks');
+      if (!box) return;
+      const cleanVars = (Array.isArray(vars) ? vars : []).map(v => String(v || '').trim()).filter(Boolean);
+      if (!cleanVars.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400">Escribe variaciones arriba para asignar stock por variante.</p>';
+        return;
+      }
+      box.innerHTML = cleanVars.map((v, i) => `
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-700">${escapeAttr(v)}</span>
+          <input type="number" step="0.25" min="0" data-var-name="${escapeAttr(v)}" value="${Number(varStockMap[v] ?? 0)}" class="prod-var-stock-input w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" />
+        </div>
+      `).join('');
+    }
+
+    window.editProduct = (id) => {
+      if (!isOwner()) return;
+      const p = state.productos.find(x => x.id === id);
+      if (!p) return;
+      editingProductId = id;
+      pendingProductImage = p.imagen || '';
+      document.getElementById('prod-nombre').value = p.nombre;
+      document.getElementById('prod-categoria').value = p.categoria || state.categorias[0];
+      document.getElementById('prod-compra').value = p.compra || 0;
+      document.getElementById('prod-venta').value = p.venta || 0;
+      document.getElementById('prod-stock').value = p.stock || 0;
+      document.getElementById('prod-variaciones').value = (p.variaciones || []).join(', ');
+      document.getElementById('prod-detalle').value = p.detalle || '';
+      renderProdVarStocksEditor(p.variaciones || [], p.varStock || {});
+      updateProdImgPreview(pendingProductImage);
+      openProdModal('edit');
+    };
+
+    function renderStockAlmacen() {
+      const wrap = document.getElementById('stock-lista');
+      const catSel = document.getElementById('stock-categoria');
+      if (!wrap) return;
+      if (catSel) {
+        const prev = catSel.value;
+        const cats = Array.from(new Set([...(state.categorias || []), ...state.productos.map(p => p.categoria || 'General')])).sort((a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' }));
+        catSel.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join('');
+        if (cats.includes(prev)) catSel.value = prev;
+      }
+      const q = (document.getElementById('stock-buscar')?.value || '').trim().toLowerCase();
+      const catFilter = catSel?.value || '';
+      const orden = document.getElementById('stock-orden')?.value || 'categoria';
+
+      const rows = [];
+      (state.productos || []).forEach(p => {
+        if (p.activo === false) return;
+        const prodStock = Number(p.stock || 0);
+        const varStock = p.varStock && typeof p.varStock === 'object' ? p.varStock : {};
+        const activeVars = Object.entries(varStock).filter(([, qty]) => Number(qty || 0) > 0);
+
+        if (activeVars.length) {
+          activeVars.forEach(([vName, qty]) => {
+            rows.push({
+              id: p.id,
+              categoria: p.categoria || 'General',
+              nombre: p.nombre,
+              variante: vName,
+              stock: Number(qty || 0)
+            });
+          });
+        } else if (prodStock > 0) {
+          rows.push({
+            id: p.id,
+            categoria: p.categoria || 'General',
+            nombre: p.nombre,
+            variante: '',
+            stock: prodStock
+          });
+        }
+      });
+
+      const filtered = rows.filter(r => {
+        if (catFilter && r.categoria !== catFilter) return false;
+        if (q && !`${r.nombre} ${r.variante} ${r.categoria}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => {
+        if (orden === 'categoria') {
+          const c = String(a.categoria).localeCompare(String(b.categoria), 'es', { sensitivity: 'base' });
+          if (c !== 0) return c;
+        }
+        const n = String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' });
+        if (n !== 0) return n;
+        return String(a.variante).localeCompare(String(b.variante), 'es', { sensitivity: 'base' });
+      });
+
+      if (!filtered.length) {
+        wrap.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No hay productos con stock en almacén para este filtro.</p>';
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold">
+              <tr>
+                <th class="p-2">Categoría</th>
+                <th class="p-2">Producto</th>
+                <th class="p-2">Variante</th>
+                <th class="p-2 text-right">Stock</th>
+                <th class="p-2">Acción</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.map(r => `
+                <tr>
+                  <td class="p-2 text-slate-600">${escapeAttr(r.categoria)}</td>
+                  <td class="p-2 font-black">${escapeAttr(r.nombre)}</td>
+                  <td class="p-2">${r.variante ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 font-bold">${escapeAttr(r.variante)}</span>` : '<span class="text-slate-400">General</span>'}</td>
+                  <td class="p-2 text-right font-black text-emerald-700">${formatCantidad(r.stock)}</td>
+                  <td class="p-2"><button type="button" onclick="editProduct('${r.id}')" class="text-blue-600 font-bold">Editar stock</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.deleteProduct = (id) => {
+      if (!isOwner()) return;
+      state.productos = state.productos.filter(x => x.id !== id);
+      saveState();
+      renderProductosTabla();
+      renderPosProductos();
+      renderCatalogo();
+    };
+
+    window.moveCatalogCategory = (cat, dir) => {
+      if (!isOwner()) return;
+      const order = Array.isArray(state.categoriaOrden) && state.categoriaOrden.length ? [...state.categoriaOrden] : [...state.categorias];
+      const idx = order.indexOf(cat);
+      const target = idx + dir;
+      if (idx === -1 || target < 0 || target >= order.length) return;
+      [order[idx], order[target]] = [order[target], order[idx]];
+      state.categoriaOrden = order;
+      saveState();
+      renderCatalogo();
+    };
+
+    function renderCatalogo() {
+      const q = (document.getElementById('catalogo-buscar').value || '').toLowerCase();
+      const showPrices = state.mostrarPreciosCliente !== false;
+      const priceToggle = document.getElementById('catalogo-show-prices');
+      if (priceToggle) priceToggle.checked = showPrices;
+
+      // Orden de categorías: respeta state.categoriaOrden primero, luego alfabético
+      const allCats = Array.from(new Set([...(state.categorias || []), ...state.productos.map(p => p.categoria || 'General')]));
+      const orderRank = new Map((state.categoriaOrden || []).map((c, i) => [c, i]));
+      allCats.sort((a, b) => {
+        const ra = orderRank.has(a) ? orderRank.get(a) : Number.MAX_SAFE_INTEGER;
+        const rb = orderRank.has(b) ? orderRank.get(b) : Number.MAX_SAFE_INTEGER;
+        if (ra !== rb) return ra - rb;
+        return String(a).localeCompare(String(b), 'es', { sensitivity: 'base' });
+      });
+
+      const catOrderEl = document.getElementById('catalogo-cat-order-list');
+      if (catOrderEl) {
+        catOrderEl.innerHTML = allCats.map((c, i) => `
+          <span class="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2 py-1 text-[11px] font-bold">
+            ${escapeAttr(c)}
+            <button type="button" onclick="moveCatalogCategory(${JSON.stringify(c).replace(/"/g,'&quot;')}, -1)" ${i === 0 ? 'disabled' : ''} class="px-1 rounded bg-slate-100 disabled:opacity-30">↑</button>
+            <button type="button" onclick="moveCatalogCategory(${JSON.stringify(c).replace(/"/g,'&quot;')}, 1)" ${i === allCats.length - 1 ? 'disabled' : ''} class="px-1 rounded bg-slate-100 disabled:opacity-30">↓</button>
+          </span>
+        `).join('');
+      }
+
+      const activeList = state.productos.filter(p => p.activo !== false && (!q || String(p.nombre || '').toLowerCase().includes(q) || String(p.detalle || '').toLowerCase().includes(q)));
+
+      const sectionsHtml = allCats.map(cat => {
+        const items = activeList
+          .filter(p => (p.categoria || 'General') === cat)
+          .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' }));
+        if (!items.length) return '';
+        return `
+          <div class="space-y-2">
+            <h3 class="text-sm font-black uppercase tracking-wide text-slate-700 border-b border-slate-200 pb-1">${escapeAttr(cat)}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              ${items.map(p => `
+                <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 flex flex-col">
+                  <div class="h-44 bg-white flex items-center justify-center p-2">
+                    ${p.imagen ? `<img src="${p.imagen}" alt="${escapeAttr(p.nombre)}" class="max-h-full max-w-full object-contain" />` : `<span class="text-xs text-slate-400">Sin imagen</span>`}
+                  </div>
+                  <div class="p-3 space-y-1">
+                    <p class="text-sm font-black">${escapeAttr(p.nombre)}</p>
+                    ${showPrices ? `<p class="text-xs font-extrabold text-emerald-700">${formatBs(p.venta)}</p>` : ''}
+                    <p class="text-xs text-slate-600">${escapeAttr(p.detalle || '')}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('catalogo-grid').innerHTML = sectionsHtml || '<p class="text-xs text-slate-400 py-6 text-center">No hay productos para mostrar.</p>';
+    }
+
+    function getFilteredVentas() {
+      const desde = document.getElementById('ventas-desde').value;
+      const hasta = document.getElementById('ventas-hasta').value;
+      const owner = isOwner();
+      return state.ventas.filter(v => {
+        if (!owner && session && v.vendedor !== session.name) return false;
+        if (desde && v.fecha < desde) return false;
+        if (hasta && v.fecha > hasta) return false;
+        return true;
+      });
+    }
+
+    function renderVentas() {
+      const owner = isOwner();
+      const list = getFilteredVentas();
+      document.getElementById('ventas-tbody').innerHTML = list.map(v => {
+        const noEnt = Boolean(v.noEntregado);
+        const pct = v.total > 0 ? ((Number(v.ganancia || 0) / Number(v.total)) * 100).toFixed(1) : '0.0';
+        const rowClass = noEnt ? 'bg-rose-50/70 text-rose-700 underline decoration-rose-600' : '';
+        return `
+          <tr class="${rowClass}">
+            <td class="p-2 text-center owner-only">
+              <input type="checkbox" ${noEnt ? 'checked' : ''} onchange="toggleVentaNoEntregada('${v.id}', this.checked)" title="Marcar como No Entregado (devuelve stock)" class="w-4 h-4 rounded accent-rose-600 cursor-pointer" />
+            </td>
+            <td class="p-2 font-bold">#${v.boleta}${noEnt ? ' <span class="text-[10px] font-black text-rose-700 no-underline">(NO ENTREGADO)</span>' : ''}</td>
+            <td class="p-2">${escapeAttr(v.fecha)}</td>
+            <td class="p-2">${escapeAttr(v.cliente)}</td>
+            <td class="p-2">${escapeAttr(v.vendedor || '-')}</td>
+            <td class="p-2">${(v.items || []).map(it => `${escapeAttr(it.nombre)}${it.variacion ? ` (${escapeAttr(it.variacion)})` : ''} × ${formatCantidad(it.cant)}`).join('<br>')}</td>
+            <td class="p-2 text-right font-bold">${formatBs(v.total)}</td>
+            <td class="p-2 text-right owner-only text-emerald-700 font-bold">${formatBs(v.ganancia)} (${pct}%)</td>
+            <td class="p-2 space-x-2 no-underline">
+              <button type="button" onclick="reprintVenta('${v.id}')" class="text-slate-900 font-bold">Ver</button>
+              <button type="button" onclick="openEditVenta('${v.id}')" class="text-blue-600 font-bold">Editar</button>
+              ${owner ? `<button type="button" onclick="deleteVenta('${v.id}')" class="text-rose-600 font-bold">Eliminar</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      applyPermissions();
+    }
+
+    window.reprintVenta = (id) => {
+      const v = state.ventas.find(x => x.id === id);
+      if (!v) return;
+      reciboActual = v;
+      switchTab('recibo');
+    };
+
+    window.openEditVenta = (id) => {
+      if (!session) return openAuthModal(true);
+      const v = state.ventas.find(x => x.id === id);
+      if (!v) return;
+      if (!isOwner() && v.vendedor !== session.name) return showToast('No puedes editar la venta de otro usuario.');
+      editingVentaId = id;
+      editingVentaItems = (v.items || []).map(it => ({ ...it }));
+      document.getElementById('edit-venta-title').textContent = `Editar Venta — Boleta #${v.boleta}`;
+      document.getElementById('edit-venta-fecha').value = v.fecha || '';
+      document.getElementById('edit-venta-cliente').value = v.cliente || 'N/A';
+      document.getElementById('edit-venta-celular').value = v.celular || 'N/A';
+      const addSel = document.getElementById('edit-venta-add-prod');
+      addSel.innerHTML = state.productos
+        .slice()
+        .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' }))
+        .map(p => `<option value="${escapeAttr(p.id)}">${escapeAttr(p.nombre)} (${formatBs(p.venta)})</option>`).join('');
+      renderEditVentaItems();
+      const modal = document.getElementById('edit-venta-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    function closeEditVentaModal() {
+      const modal = document.getElementById('edit-venta-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingVentaId = null;
+      editingVentaItems = [];
+    }
+
+    function renderEditVentaItems() {
+      let total = 0;
+      document.getElementById('edit-venta-items').innerHTML = editingVentaItems.map((it, i) => {
+        const subt = Number(it.cant || 0) * Number(it.pu || 0) + Number(it.ajuste || 0);
+        total += subt;
+        return `
+          <div class="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-[160px] flex-1">
+              <p class="font-bold">${escapeAttr(it.nombre)}</p>
+              ${(() => {
+                const prod = state.productos.find(p => p.id === it.prodId);
+                const vars = prod && Array.isArray(prod.variaciones) ? prod.variaciones.filter(Boolean) : [];
+                if (vars.length) {
+                  return `<div class="mt-0.5"><label class="text-[10px] text-slate-500">Var.: <select onchange="updateEditVentaItemVar(${i}, this.value)" class="rounded border border-slate-300 bg-white px-1 py-0.5 text-[11px]">
+                    <option value="">-- Sin variación --</option>
+                    ${vars.map(v => `<option value="${escapeAttr(v)}" ${v === it.variacion ? 'selected' : ''}>${escapeAttr(v)}</option>`).join('')}
+                    ${it.variacion && !vars.includes(it.variacion) ? `<option value="${escapeAttr(it.variacion)}" selected>${escapeAttr(it.variacion)}</option>` : ''}
+                  </select></label></div>`;
+                }
+                return `<div class="mt-0.5"><label class="text-[10px] text-slate-500">Var.: <input type="text" value="${escapeAttr(it.variacion || '')}" placeholder="Opcional" onchange="updateEditVentaItemVar(${i}, this.value)" class="w-28 rounded border border-slate-300 px-1 py-0.5 text-[11px]" /></label></div>`;
+              })()}
+              <p class="text-[11px] text-slate-500">P/U: ${formatBs(it.pu)} · Subtotal: ${formatBs(subt)}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <label class="text-[10px] text-slate-500">Cant. <input type="number" min="0.01" step="0.01" value="${it.cant}" onchange="updateEditVentaItemQty(${i}, this.value)" class="w-16 rounded border px-1 py-0.5" /></label>
+              <label class="text-[10px] text-slate-500">Ajuste <input type="number" step="0.01" value="${Number(it.ajuste || 0)}" onchange="updateEditVentaItemAdj(${i}, this.value)" class="w-16 rounded border px-1 py-0.5" /></label>
+              <button type="button" onclick="removeEditVentaItem(${i})" class="text-rose-600 font-bold px-1">×</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('edit-venta-total').textContent = formatBs(total);
+    }
+
+    window.updateEditVentaItemQty = (i, val) => { const n = Number(val); if (n > 0 && editingVentaItems[i]) { editingVentaItems[i].cant = Number(n.toFixed(3)); renderEditVentaItems(); } };
+    window.updateEditVentaItemAdj = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].ajuste = Number(val) || 0; renderEditVentaItems(); } };
+    window.updateEditVentaItemVar = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].variacion = String(val ?? '').trim(); renderEditVentaItems(); } };
+    window.removeEditVentaItem = (i) => { editingVentaItems.splice(i, 1); renderEditVentaItems(); };
+
+    window.deleteVenta = (id) => {
+      if (!isOwner()) return;
+      const venta = state.ventas.find(x => x.id === id);
+      if (venta && Array.isArray(venta.items)) {
+        venta.items.forEach(item => {
+          const prod = state.productos.find(p => p.id === item.prodId);
+          if (prod) {
+            const devolver = (typeof item.stockDescontado === 'number') ? item.stockDescontado : Number(item.cant || 0);
+            prod.stock = Number((Number(prod.stock || 0) + devolver).toFixed(2));
+          }
+        });
+      }
+      state.ventas = state.ventas.filter(x => x.id !== id);
+      if (Array.isArray(state.faltantes)) {
+        state.faltantes = state.faltantes.filter(f => f.ventaId !== id);
+      }
+      normalizeBoletas();
+      saveState();
+      renderPosProductos();
+      renderProductosTabla();
+      renderClientesDatalist();
+      renderCarrito();
+      renderVentas();
+      renderResumen();
+      renderFaltantes();
+      renderStockAlmacen();
+      refreshPdfUserSelect();
+      showToast('Venta eliminada y stock restaurado.');
+    };
+
+    window.toggleVentaNoEntregada = (id, checked) => {
+      if (!isOwner()) return;
+      const v = state.ventas.find(x => x.id === id);
+      if (!v) return;
+      const wasNoEnt = Boolean(v.noEntregado);
+      const isNowNoEnt = Boolean(checked);
+      if (wasNoEnt === isNowNoEnt) return;
+      v.noEntregado = isNowNoEnt;
+      if (Array.isArray(v.items)) {
+        v.items.forEach(item => {
+          const prod = state.productos.find(p => p.id === item.prodId);
+          if (!prod) return;
+          const cantStock = (typeof item.stockDescontado === 'number') ? item.stockDescontado : Number(item.cant || 0);
+          if (isNowNoEnt) {
+            prod.stock = Number((Number(prod.stock || 0) + cantStock).toFixed(2));
+          } else {
+            prod.stock = Math.max(0, Number((Number(prod.stock || 0) - cantStock).toFixed(2)));
+          }
+        });
+      }
+      saveState();
+      renderVentas();
+      renderResumen();
+      renderPosProductos();
+      renderProductosTabla();
+      showToast(isNowNoEnt ? `Boleta #${v.boleta} marcada como NO ENTREGADA y stock devuelto.` : `Boleta #${v.boleta} restaurada como entregada.`);
+    };
+
+    function renderResumen() {
+      const desde = document.getElementById('res-desde')?.value || '';
+      const hasta = document.getElementById('res-hasta')?.value || '';
+      const allFiltered = state.ventas.filter(v => (isOwner() || !session || v.vendedor === session.name) && (!desde || v.fecha >= desde) && (!hasta || v.fecha <= hasta));
+      const list = allFiltered.filter(v => !v.noEntregado);
+      const rechazadas = allFiltered.filter(v => Boolean(v.noEntregado));
+
+      const calcVentaAjuste = (v) => (v.items || []).reduce((a, it) => a + Number(it.ajuste || 0), 0);
+      const total = list.reduce((acc, v) => acc + Number(v.total || 0), 0);
+      const ganancia = list.reduce((acc, v) => acc + Number(v.ganancia || 0), 0);
+      const totalAjustes = list.reduce((acc, v) => acc + calcVentaAjuste(v), 0);
+      const margen = total > 0 ? ((ganancia / total) * 100).toFixed(1) + '%' : '0%';
+
+      document.getElementById('res-boletas').textContent = String(list.length);
+      document.getElementById('res-total').textContent = formatBs(total);
+      const ajEl = document.getElementById('res-ajustes');
+      if (ajEl) {
+        const sign = totalAjustes > 0 ? '+' : '';
+        ajEl.textContent = `${sign}${formatBs(totalAjustes)}`;
+        ajEl.className = `text-xl font-black ${totalAjustes < 0 ? 'text-rose-600' : totalAjustes > 0 ? 'text-emerald-700' : 'text-slate-700'}`;
+      }
+      const gastosPeriodo = (state.gastos || []).filter(g => (!desde || g.fecha >= desde) && (!hasta || g.fecha <= hasta))
+        .reduce((acc, g) => acc + Number(g.monto || 0), 0);
+      const gananciaNeta = ganancia - gastosPeriodo;
+      document.getElementById('res-ganancia').textContent = formatBs(ganancia);
+      const resGastosEl = document.getElementById('res-gastos');
+      if (resGastosEl) resGastosEl.textContent = formatBs(gastosPeriodo);
+      const resNetaEl = document.getElementById('res-ganancia-neta');
+      if (resNetaEl) {
+        resNetaEl.textContent = formatBs(gananciaNeta);
+        resNetaEl.className = `text-xl font-black ${gananciaNeta < 0 ? 'text-rose-600' : 'text-emerald-800'}`;
+      }
+      document.getElementById('res-margen').textContent = margen;
+
+      const rechEl = document.getElementById('res-rechazados-tbody');
+      if (rechEl) {
+        if (!rechazadas.length) {
+          rechEl.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-400">No hay boletas rechazadas / no entregadas.</td></tr>';
+        } else {
+          rechEl.innerHTML = rechazadas.map(v => `
+            <tr class="bg-rose-50/70 text-rose-700 underline decoration-rose-600">
+              <td class="p-2 font-bold">#${v.boleta}</td>
+              <td class="p-2">${escapeAttr(v.fecha || '')}</td>
+              <td class="p-2">${escapeAttr(v.vendedor || 'Sin asignar')}</td>
+              <td class="p-2">${escapeAttr(v.cliente || 'N/A')}</td>
+              <td class="p-2 font-black no-underline">NO ENTREGADO / RECHAZADO</td>
+              <td class="p-2 text-right font-bold">${formatBs(v.total)}</td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      if (!isOwner()) return;
+
+      const byUser = new Map();
+      const byProd = new Map();
+
+      list.forEach(v => {
+        const uKey = v.vendedor || 'Sin asignar';
+        const curU = byUser.get(uKey) || { name: uKey, boletas: 0, total: 0, ganancia: 0, ajuste: 0 };
+        curU.boletas += 1;
+        curU.total += Number(v.total || 0);
+        curU.ganancia += Number(v.ganancia || 0);
+        curU.ajuste += calcVentaAjuste(v);
+        byUser.set(uKey, curU);
+
+        (v.items || []).forEach(item => {
+          const curP = byProd.get(item.nombre) || { name: item.nombre, cant: 0, ganancia: 0 };
+          curP.cant += Number(item.cant || 0);
+          curP.ganancia += (Number(item.subt || 0) - Number(item.cant || 0) * Number(item.compra || 0));
+          byProd.set(item.nombre, curP);
+        });
+      });
+
+      document.getElementById('res-usuarios-tbody').innerHTML = Array.from(byUser.values()).map(u => {
+        const m = u.total > 0 ? ((u.ganancia / u.total) * 100).toFixed(1) + '%' : '0%';
+        const sign = u.ajuste > 0 ? '+' : '';
+        const ajClass = u.ajuste < 0 ? 'text-rose-600' : u.ajuste > 0 ? 'text-emerald-700' : 'text-slate-600';
+        return `<tr><td class="p-2 font-bold">${escapeAttr(u.name)}</td><td class="p-2 text-right">${u.boletas}</td><td class="p-2 text-right font-bold ${ajClass}">${sign}${formatBs(u.ajuste)}</td><td class="p-2 text-right text-emerald-700 font-bold">${formatBs(u.ganancia)}</td><td class="p-2 text-right">${m}</td></tr>`;
+      }).join('');
+
+      document.getElementById('res-top-tbody').innerHTML = Array.from(byProd.values())
+        .sort((a, b) => b.ganancia - a.ganancia)
+        .slice(0, 10)
+        .map(p => `<tr><td class="p-2 font-bold">${escapeAttr(p.name)}</td><td class="p-2 text-right">${p.cant}</td><td class="p-2 text-right text-emerald-700 font-bold">${formatBs(p.ganancia)}</td></tr>`)
+        .join('');
+    }
+
+    function getResumenVentas() {
+      const desde = document.getElementById('res-desde')?.value || '';
+      const hasta = document.getElementById('res-hasta')?.value || '';
+      return state.ventas.filter(v => (!desde || v.fecha >= desde) && (!hasta || v.fecha <= hasta));
+    }
+
+    function openPdfReport(userName = '') {
+      if (!isOwner()) return;
+      const all = getResumenVentas();
+      const filteredAll = userName ? all.filter(v => (v.vendedor || 'Sin asignar') === userName) : all;
+      const ventas = filteredAll.filter(v => !v.noEntregado);
+      const rechazadas = filteredAll.filter(v => Boolean(v.noEntregado));
+      const total = ventas.reduce((a,v)=>a+Number(v.total||0),0);
+      const ganancia = ventas.reduce((a,v)=>a+Number(v.ganancia||0),0);
+      const users = new Map(); const products = new Map();
+      ventas.forEach(v => {
+        const name=v.vendedor || 'Sin asignar';
+        const u=users.get(name)||{name,boletas:0,total:0,ganancia:0}; u.boletas++; u.total+=Number(v.total||0); u.ganancia+=Number(v.ganancia||0); users.set(name,u);
+        (v.items||[]).forEach(it=>{ const n=it.nombre||'Producto'; const x=products.get(n)||{name:n,cant:0,total:0,ganancia:0}; x.cant+=Number(it.cant||0); x.total+=Number(it.subt||0); x.ganancia+=Number(it.subt||0)-Number(it.cant||0)*Number(it.compra||0); products.set(n,x); });
+      });
+      const desde=document.getElementById('res-desde')?.value||'Inicio'; const hasta=document.getElementById('res-hasta')?.value||'Hoy';
+      const esc=x=>escapeAttr(x);
+      const table=(headers,rows)=>`<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+      const userRows=Array.from(users.values()).sort((a,b)=>b.total-a.total).map(u=>`<tr><td>${esc(u.name)}</td><td>${u.boletas}</td><td>${formatBs(u.total)}</td><td>${formatBs(u.ganancia)}</td></tr>`);
+      const prodRows=Array.from(products.values()).sort((a,b)=>b.cant-a.cant).map(x=>`<tr><td>${esc(x.name)}</td><td>${formatCantidad(x.cant)}</td><td>${formatBs(x.total)}</td><td>${formatBs(x.ganancia)}</td></tr>`);
+      const saleRows=ventas.slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')) || Number(a.boleta)-Number(b.boleta)).map(v=>`<tr><td>${v.boleta??''}</td><td>${esc(v.fecha||'')}</td><td>${esc(v.cliente||'')}</td><td>${esc(v.vendedor||'Sin asignar')}</td><td>${formatBs(v.total)}</td></tr>`);
+      const rejRows=rechazadas.slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')) || Number(a.boleta)-Number(b.boleta)).map(v=>`<tr style="color:#b91c1c;text-decoration:underline;"><td>${v.boleta??''}</td><td>${esc(v.fecha||'')}</td><td>${esc(v.vendedor||'Sin asignar')}</td><td>${esc(v.cliente||'')}</td><td>${formatBs(v.total)}</td></tr>`);
+      const dailyMap = new Map();
+      ventas.forEach(v => {
+        const d = v.fecha || 'Sin fecha';
+        const cur = dailyMap.get(d) || { fecha: d, bruta: 0, gastos: 0 };
+        cur.bruta += Number(v.ganancia || 0);
+        dailyMap.set(d, cur);
+      });
+      const gastosPdf = (state.gastos || []).filter(g => (!desde || desde === 'Inicio' || g.fecha >= desde) && (!hasta || hasta === 'Hoy' || g.fecha <= hasta));
+      gastosPdf.forEach(g => {
+        const d = g.fecha || 'Sin fecha';
+        const cur = dailyMap.get(d) || { fecha: d, bruta: 0, gastos: 0 };
+        cur.gastos += Number(g.monto || 0);
+        dailyMap.set(d, cur);
+      });
+      const dailyRows = Array.from(dailyMap.values()).sort((a,b) => a.fecha.localeCompare(b.fecha)).map(d =>
+        `<tr><td>${esc(d.fecha)}</td><td>${formatBs(d.bruta)}</td><td>${formatBs(d.gastos)}</td><td><b>${formatBs(d.bruta - d.gastos)}</b></td></tr>`
+      );
+      const dailySection = !userName && dailyRows.length ? `<h2>Resumen diario (Ganancia Bruta − Gastos Empresa)</h2>${table(['Día','Ganancia por día (Bruta)','Gastos empresa','Total ganancia por día'], dailyRows)}` : '';
+      const rejSection = rechazadas.length ? `<h2 style="color:#b91c1c;">Pedidos rechazados / no entregados (no suman al total ni a la ganancia)</h2>${table(['Boleta','Fecha','Vendedor','Cliente','Monto ref.'], rejRows)}` : '';
+      const heading=userName ? `Reporte individual: ${esc(userName)}` : 'Reporte general de ventas';
+      const win=window.open('', '_blank');
+      if (!win) return showToast('Permite las ventanas emergentes para generar el PDF.');
+      win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px;font-size:12px}h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:22px 0 8px}.muted{color:#555}.cards{display:flex;gap:18px;margin:18px 0}.card{border:1px solid #bbb;padding:10px;min-width:140px}table{border-collapse:collapse;width:100%;margin:8px 0 18px}th,td{border:1px solid #bbb;padding:6px;text-align:left}th{background:#eee}.right{text-align:right}@media print{body{padding:0}@page{size:auto;margin:12mm}}</style></head><body><h1>Distribuidora Aracena</h1><div class="muted">${heading} · Periodo: ${esc(desde)} al ${esc(hasta)} · Generado: ${new Date().toLocaleString('es-BO')}</div><div class="cards"><div class="card"><b>Boletas</b><br>${ventas.length}</div><div class="card"><b>Total vendido</b><br>${formatBs(total)}</div><div class="card"><b>Ganancia</b><br>${formatBs(ganancia)}</div><div class="card"><b>Margen</b><br>${total?((ganancia/total)*100).toFixed(1):'0'}%</div></div>${!userName?`<h2>Desglose por usuario</h2>${table(['Usuario','Boletas','Total vendido','Ganancia'],userRows)}`:''}<h2>Productos más vendidos ${userName?'del usuario':''}</h2>${table(['Producto','Cantidad','Total vendido','Ganancia'],prodRows)}<h2>${userName?'Ventas del usuario':'Detalle de ventas'}</h2>${table(['Boleta','Fecha','Cliente','Usuario','Total'],saleRows)}${dailySection}${rejSection}<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function refreshPdfUserSelect() {
+      const el=document.getElementById('pdf-user-select'); if(!el) return;
+      const previous=el.value; const names=Array.from(new Set(state.ventas.map(v=>v.vendedor||'Sin asignar'))).sort((a,b)=>a.localeCompare(b,'es'));
+      el.innerHTML='<option value="">Seleccionar vendedor / usuario</option>'+names.map(n=>`<option value="${escapeAttr(n)}">${escapeAttr(n)}</option>`).join('');
+      if(names.includes(previous)) el.value=previous;
+    }
+
+    function normalizeBoletas() {
+      const ordered=(state.ventas||[]).slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')) || Number(String(a.id||'').replace(/\D/g,''))-Number(String(b.id||'').replace(/\D/g,'')) || Number(a.boleta||0)-Number(b.boleta||0));
+      ordered.forEach((v,i)=>{v.boleta=i+1;});
+      state.ventas=ordered.sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')) || Number(b.boleta||0)-Number(a.boleta||0));
+      state.correlativo=state.ventas.length+1;
+    }
+
+    function mergeAuthUsers(existing, incoming) {
+      const map=new Map((Array.isArray(existing)?existing:[]).map(u=>[u.id,u]));
+      (Array.isArray(incoming)?incoming:[]).forEach(u=>{ if(u && u.id) map.set(u.id,{...(map.get(u.id)||{}),...u}); });
+      return Array.from(map.values());
+    }
+
+    function getFilteredFaltantes() {
+      if (!Array.isArray(state.faltantes)) state.faltantes = [];
+      const vend = document.getElementById('falt-vendedor')?.value || '';
+      const desde = document.getElementById('falt-desde')?.value || '';
+      const hasta = document.getElementById('falt-hasta')?.value || '';
+      return state.faltantes.filter(f => {
+        if (vend && (f.vendedor || 'Sin asignar') !== vend) return false;
+        if (desde && f.fecha < desde) return false;
+        if (hasta && f.fecha > hasta) return false;
+        return true;
+      });
+    }
+
+
+    function renderGastos() {
+      if (!Array.isArray(state.gastos)) state.gastos = [];
+      const desde = document.getElementById('gasto-desde')?.value || '';
+      const hasta = document.getElementById('gasto-hasta')?.value || '';
+      const list = state.gastos.filter(g => (!desde || g.fecha >= desde) && (!hasta || g.fecha <= hasta))
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const total = list.reduce((a, g) => a + Number(g.monto || 0), 0);
+      const totalEl = document.getElementById('gasto-total');
+      if (totalEl) totalEl.textContent = formatBs(total);
+      const tbody = document.getElementById('gastos-tbody');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400">No hay gastos registrados en este filtro.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(g => `
+        <tr>
+          <td class="p-2 font-semibold">${escapeAttr(g.fecha || '')}</td>
+          <td class="p-2">${escapeAttr(g.detalle || '')}</td>
+          <td class="p-2 text-right font-black text-rose-600">${formatBs(g.monto)}</td>
+          <td class="p-2"><button type="button" onclick="deleteGasto('${g.id}')" class="text-rose-600 font-bold">Eliminar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    window.deleteGasto = (id) => {
+      if (!isOwner()) return;
+      state.gastos = (state.gastos || []).filter(g => g.id !== id);
+      saveState();
+      renderGastos();
+      renderResumen();
+      showToast('Gasto eliminado.');
+    };
+
+    function renderFaltantes() {
+      if (!Array.isArray(state.faltantes)) state.faltantes = [];
+      const vendEl = document.getElementById('falt-vendedor');
+      if (vendEl) {
+        const prev = vendEl.value;
+        const names = Array.from(new Set(state.faltantes.map(f => f.vendedor || 'Sin asignar'))).sort((a, b) => a.localeCompare(b, 'es'));
+        vendEl.innerHTML = '<option value="">Todos los vendedores</option>' + names.map(n => `<option value="${escapeAttr(n)}">${escapeAttr(n)}</option>`).join('');
+        if (names.includes(prev)) vendEl.value = prev;
+      }
+      const tbody = document.getElementById('faltantes-tbody');
+      if (!tbody) return;
+      const list = getFilteredFaltantes();
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-slate-400">No hay productos faltantes en este filtro.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(f => `
+        <tr class="${f.comprado ? 'bg-emerald-50/70' : ''}">
+          <td class="p-2 text-center">
+            <input type="checkbox" ${f.comprado ? 'checked' : ''} onchange="toggleFaltanteComprado('${f.id}', this.checked)" class="w-4 h-4 rounded accent-emerald-600 cursor-pointer" />
+          </td>
+          <td class="p-2 font-bold">#${f.boleta ?? '-'}</td>
+          <td class="p-2">${escapeAttr(f.fecha || '')}</td>
+          <td class="p-2">${escapeAttr(f.vendedor || 'Sin asignar')}</td>
+          <td class="p-2 font-bold ${f.comprado ? 'line-through text-slate-500' : ''}">${escapeAttr(f.nombre || '')}${f.variacion ? ` <span class="font-normal text-slate-500">(${escapeAttr(f.variacion)})</span>` : ''}</td>
+          <td class="p-2 text-right font-black text-rose-600">${formatCantidad(f.cantidad)}</td>
+          <td class="p-2">${f.comprado ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[10px]">Comprado</span>' : '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-[10px]">Pendiente</span>'}</td>
+          <td class="p-2">
+            <button type="button" onclick="deleteFaltante('${f.id}')" class="text-rose-600 font-bold">Borrar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.toggleFaltanteComprado = (id, checked) => {
+      if (!isOwner() || !Array.isArray(state.faltantes)) return;
+      const item = state.faltantes.find(f => f.id === id);
+      if (item) {
+        item.comprado = Boolean(checked);
+        saveState();
+        renderFaltantes();
+      }
+    };
+
+    window.deleteFaltante = (id) => {
+      if (!isOwner() || !Array.isArray(state.faltantes)) return;
+      state.faltantes = state.faltantes.filter(f => f.id !== id);
+      saveState();
+      renderFaltantes();
+      showToast('Registro de faltante eliminado.');
+    };
+
+    function refreshAll() {
+      renderCategorias();
+      renderClientesDatalist();
+      renderPosProductos();
+      renderCarrito();
+      renderProductosTabla();
+      renderCatalogo();
+      renderVentas();
+      renderResumen();
+      renderFaltantes();
+      renderGastos();
+      refreshPdfUserSelect();
+      renderRecibo();
+      applyPermissions();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const hoy = hoyLocal();
+      document.getElementById('pos-fecha').value = hoy;
+      const gFecha = document.getElementById('gasto-fecha');
+      if (gFecha) gFecha.value = hoy;
+
+      // Hidratar desde IndexedDB si tiene datos guardados (no se pierden al cerrar el navegador)
+      const savedIdbState = await idbGet(STORAGE_KEY);
+      if (savedIdbState) {
+        state = normalizeState(savedIdbState);
+        window.state = state;
+      }
+      const savedIdbAuth = await idbGet(AUTH_KEY);
+      if (savedIdbAuth) {
+        authState = {
+          owners: Array.isArray(savedIdbAuth.owners) && savedIdbAuth.owners.length ? savedIdbAuth.owners : structuredClone(DEFAULT_AUTH.owners),
+          sellers: Array.isArray(savedIdbAuth.sellers) ? savedIdbAuth.sellers : []
+        };
+      }
+
+      setupChannel();
+      refreshAll();
+      validateSession();
+      if (!session) openAuthModal(true);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('btn-open-auth').addEventListener('click', () => openAuthModal(false));
+      document.getElementById('btn-close-auth').addEventListener('click', closeAuthModal);
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        session = null;
+        localStorage.removeItem(SESSION_KEY);
+        applyPermissions();
+        openAuthModal(true);
+        showToast('Sesión cerrada.');
+      });
+
+      document.getElementById('form-login').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pass = document.getElementById('login-password').value.trim();
+        const owner = authState.owners.find(u => u.pass && u.pass === pass);
+        const seller = authState.sellers.find(u => u.pass && u.pass === pass);
+        const found = owner ? { ...owner, role: 'owner' } : seller ? { ...seller, role: 'seller' } : null;
+        if (!found) return showToast('Contraseña incorrecta.');
+        session = { id: found.id, name: found.name, role: found.role };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        closeAuthModal();
+        refreshAll();
+        showToast(`Bienvenido, ${found.name}.`);
+      });
+
+      document.getElementById('btn-add-owner').addEventListener('click', () => {
+        if (!isOwner()) return;
+        const name=document.getElementById('new-owner-name').value.trim(); const pass=document.getElementById('new-owner-pass').value.trim();
+        if (!name || !pass) return showToast('Completa nombre y contraseña del dueño.');
+        authState.owners.push({id:'o_'+Date.now(),name,pass});
+        document.getElementById('new-owner-name').value=''; document.getElementById('new-owner-pass').value='';
+        saveAuth(); renderAuthPanel(); showToast('Perfil de dueño agregado.');
+      });
+
+      document.getElementById('btn-add-seller').addEventListener('click', () => {
+        if (!isOwner()) return;
+        const name = document.getElementById('new-seller-name').value.trim();
+        const pass = document.getElementById('new-seller-pass').value.trim();
+        if (!name || !pass) return showToast('Completa nombre y contraseña.');
+        authState.sellers.push({ id: 's_' + Date.now(), name, pass });
+        document.getElementById('new-seller-name').value = '';
+        document.getElementById('new-seller-pass').value = '';
+        saveAuth();
+        renderAuthPanel();
+        showToast('Vendedor agregado.');
+      });
+
+      document.getElementById('btn-nueva-venta').addEventListener('click', () => {
+        carrito = [];
+        document.getElementById('pos-cliente').value = '';
+        document.getElementById('pos-celular').value = '';
+        renderCarrito();
+        showToast('Listo para nueva venta (fecha conservada).');
+      });
+
+      document.getElementById('btn-registrar-venta').addEventListener('click', registrarVenta);
+      document.getElementById('pos-cliente-select').addEventListener('change', (e) => {
+        const cli = state.clientes.find(c => c.id === e.target.value);
+        if (cli) {
+          document.getElementById('pos-cliente').value = cli.nombre || '';
+          document.getElementById('pos-celular').value = cli.celular || 'N/A';
+        }
+      });
+
+      // Modal Editar Venta listeners
+      document.getElementById('btn-open-add-prod').addEventListener('click', () => {
+        editingProductId = null;
+        pendingProductImage = '';
+        document.getElementById('form-producto').reset();
+        renderProdVarStocksEditor([], {});
+        updateProdImgPreview('');
+        openProdModal('create');
+      });
+      document.getElementById('prod-variaciones').addEventListener('input', (e) => {
+        const vars = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+        const current = {};
+        document.querySelectorAll('.prod-var-stock-input').forEach(inp => {
+          current[inp.dataset.varName] = Number(inp.value || 0);
+        });
+        renderProdVarStocksEditor(vars, current);
+      });
+      document.getElementById('stock-buscar').addEventListener('input', renderStockAlmacen);
+      document.getElementById('stock-categoria').addEventListener('change', renderStockAlmacen);
+      document.getElementById('stock-orden').addEventListener('change', renderStockAlmacen);
+      document.getElementById('form-gasto').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!isOwner()) return;
+        const fecha = document.getElementById('gasto-fecha').value || hoy;
+        const detalle = document.getElementById('gasto-detalle').value.trim();
+        const monto = Number(document.getElementById('gasto-monto').value || 0);
+        if (!detalle || monto <= 0) return;
+        if (!Array.isArray(state.gastos)) state.gastos = [];
+        state.gastos.unshift({ id: 'g_' + Date.now(), fecha, detalle, monto });
+        document.getElementById('gasto-detalle').value = '';
+        document.getElementById('gasto-monto').value = '';
+        saveState();
+        renderGastos();
+        renderResumen();
+        showToast('Gasto registrado.');
+      });
+      document.getElementById('gasto-desde').addEventListener('change', renderGastos);
+      document.getElementById('gasto-hasta').addEventListener('change', renderGastos);
+      document.getElementById('btn-gasto-todo').addEventListener('click', () => {
+        document.getElementById('gasto-desde').value = '';
+        document.getElementById('gasto-hasta').value = '';
+        renderGastos();
+      });
+      document.getElementById('btn-close-prod-modal').addEventListener('click', closeProdModal);
+      document.getElementById('btn-cancel-prod-modal').addEventListener('click', closeProdModal);
+      document.getElementById('btn-clear-prod-img').addEventListener('click', () => {
+        pendingProductImage = '';
+        document.getElementById('prod-imagen').value = '';
+        updateProdImgPreview('');
+      });
+      document.getElementById('btn-close-edit-venta').addEventListener('click', closeEditVentaModal);
+      document.getElementById('btn-edit-venta-add-item').addEventListener('click', () => {
+        const prodId = document.getElementById('edit-venta-add-prod').value;
+        const qty = Math.max(0.01, Number(document.getElementById('edit-venta-add-qty').value || 1));
+        const p = state.productos.find(x => x.id === prodId);
+        if (!p) return;
+        editingVentaItems.push({ prodId: p.id, nombre: p.nombre, variacion: '', cant: qty, pu: Number(p.venta || 0), ajuste: 0, compra: Number(p.compra || 0) });
+        renderEditVentaItems();
+      });
+      document.getElementById('btn-save-edit-venta').addEventListener('click', () => {
+        const v = state.ventas.find(x => x.id === editingVentaId);
+        if (!v) return;
+        // Restaurar stock anterior
+        (v.items || []).forEach(it => {
+          const p = state.productos.find(x => x.id === it.prodId);
+          if (p) {
+            const dev = (typeof it.stockDescontado === 'number') ? it.stockDescontado : Number(it.cant || 0);
+            p.stock = Number((Number(p.stock || 0) + dev).toFixed(2));
+          }
+        });
+        // Aplicar nuevos ítems y descontar stock
+        let total = 0; let ganancia = 0;
+        const nuevosItems = editingVentaItems.map(it => {
+          const subt = Number(it.cant || 0) * Number(it.pu || 0) + Number(it.ajuste || 0);
+          const costo = Number(it.cant || 0) * Number(it.compra || 0);
+          total += subt;
+          ganancia += (subt - costo);
+          const p = state.productos.find(x => x.id === it.prodId);
+          let stockDescontado = 0;
+          if (p) {
+            const stockActual = Math.max(0, Number(p.stock || 0));
+            stockDescontado = Math.min(stockActual, Number(it.cant || 0));
+            p.stock = Math.max(0, Number((stockActual - stockDescontado).toFixed(2)));
+          }
+          return { ...it, subt, stockDescontado };
+        });
+        v.fecha = document.getElementById('edit-venta-fecha').value || v.fecha;
+        v.cliente = (document.getElementById('edit-venta-cliente').value || 'N/A').trim() || 'N/A';
+        v.celular = (document.getElementById('edit-venta-celular').value || 'N/A').trim() || 'N/A';
+        v.items = nuevosItems;
+        v.total = total;
+        v.ganancia = ganancia;
+        saveState();
+        closeEditVentaModal();
+        refreshAll();
+        showToast(`Boleta #${v.boleta} actualizada y stock ajustado.`);
+      });
+
+      document.getElementById('falt-vendedor').addEventListener('change', renderFaltantes);
+      document.getElementById('falt-desde').addEventListener('change', renderFaltantes);
+      document.getElementById('falt-hasta').addEventListener('change', renderFaltantes);
+      document.getElementById('btn-falt-limpiar-filtros').addEventListener('click', () => {
+        document.getElementById('falt-vendedor').value = '';
+        document.getElementById('falt-desde').value = '';
+        document.getElementById('falt-hasta').value = '';
+        renderFaltantes();
+      });
+      document.getElementById('btn-falt-borrar-lista').addEventListener('click', () => {
+        if (!isOwner()) return;
+        const filtrados = getFilteredFaltantes();
+        if (!filtrados.length) return showToast('No hay faltantes para borrar.');
+        const vend = document.getElementById('falt-vendedor').value;
+        const desde = document.getElementById('falt-desde').value;
+        const hasta = document.getElementById('falt-hasta').value;
+        const msg = (vend || desde || hasta)
+          ? `¿Borrar los ${filtrados.length} registros de faltantes filtrados?`
+          : `¿Borrar toda la lista de faltantes (${filtrados.length} registros)?`;
+        if (!confirm(msg)) return;
+        const ids = new Set(filtrados.map(f => f.id));
+        state.faltantes = (state.faltantes || []).filter(f => !ids.has(f.id));
+        saveState();
+        renderFaltantes();
+        showToast('Lista de faltantes borrada.');
+      });
+      document.getElementById('pos-buscar').addEventListener('input', renderPosProductos);
+      document.getElementById('pos-categoria').addEventListener('change', renderPosProductos);
+      document.getElementById('prod-buscar').addEventListener('input', renderProductosTabla);
+      document.getElementById('prod-orden').addEventListener('change', renderProductosTabla);
+      document.getElementById('catalogo-buscar').addEventListener('input', renderCatalogo);
+      document.getElementById('catalogo-show-prices').addEventListener('change', (e) => {
+        state.mostrarPreciosCliente = Boolean(e.target.checked);
+        saveState();
+        renderCatalogo();
+      });
+      document.getElementById('ventas-desde').addEventListener('change', renderVentas);
+      document.getElementById('ventas-hasta').addEventListener('change', renderVentas);
+      document.getElementById('res-desde').addEventListener('change', renderResumen);
+      document.getElementById('res-hasta').addEventListener('change', renderResumen);
+      document.getElementById('btn-resumen-hoy').addEventListener('click', () => { const d=hoyLocal(); document.getElementById('res-desde').value=d; document.getElementById('res-hasta').value=d; renderResumen(); });
+      document.getElementById('btn-resumen-limpiar').addEventListener('click', () => { document.getElementById('res-desde').value=''; document.getElementById('res-hasta').value=''; renderResumen(); });
+      document.getElementById('btn-pdf-general').addEventListener('click', () => openPdfReport(''));
+      document.getElementById('btn-pdf-user').addEventListener('click', () => { const name=document.getElementById('pdf-user-select').value; if(!name) return showToast('Selecciona un usuario o vendedor.'); openPdfReport(name); });
+
+      document.getElementById('btn-add-categoria').addEventListener('click', () => {
+        if (!isOwner()) return;
+        const name = document.getElementById('nueva-categoria-input').value.trim();
+        if (!name || state.categorias.includes(name)) return;
+        state.categorias.push(name);
+        if (!state.categoriaOrden.includes(name)) state.categoriaOrden.push(name);
+        document.getElementById('nueva-categoria-input').value = '';
+        saveState();
+        renderCategorias();
+        renderCatalogo();
+        showToast('Categoría agregada.');
+      });
+
+      document.getElementById('prod-imagen').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { pendingProductImage = String(reader.result || ''); updateProdImgPreview(pendingProductImage); };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('form-producto').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!isOwner()) return;
+        const existing = editingProductId ? state.productos.find(p => p.id === editingProductId) : null;
+        const prod = {
+          id: editingProductId || ('p_' + Date.now()),
+          nombre: document.getElementById('prod-nombre').value.trim().toUpperCase(),
+          categoria: document.getElementById('prod-categoria').value,
+          compra: Number(document.getElementById('prod-compra').value || 0),
+          venta: Number(document.getElementById('prod-venta').value || 0),
+          stock: Number(document.getElementById('prod-stock').value || 0),
+          activo: existing ? existing.activo !== false : true,
+          variaciones: document.getElementById('prod-variaciones').value.split(',').map(s => s.trim()).filter(Boolean),
+          varStock: (() => {
+            const map = {};
+            document.querySelectorAll('.prod-var-stock-input').forEach(inp => {
+              const k = inp.dataset.varName;
+              const val = Math.max(0, Number(inp.value || 0));
+              if (k && val > 0) map[k] = val;
+            });
+            return map;
+          })(),
+          detalle: document.getElementById('prod-detalle').value.trim(),
+          imagen: pendingProductImage
+        };
+        if (editingProductId) {
+          state.productos = state.productos.map(p => p.id === editingProductId ? prod : p);
+          editingProductId = null;
+        } else {
+          state.productos.push(prod);
+        }
+        closeProdModal();
+        saveState();
+        refreshAll();
+        showToast('Producto guardado.');
+      });
+
+      document.getElementById('form-cliente').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById('cli-nombre').value.trim();
+        const celular = document.getElementById('cli-celular').value.trim() || 'N/A';
+        if (!nombre) return;
+        state.clientes.push({ id: 'c_' + Date.now(), nombre, celular });
+        e.target.reset();
+        saveState();
+        renderClientesDatalist();
+        showToast('Cliente guardado.');
+      });
+
+      document.getElementById('btn-imprimir-recibo').addEventListener('click', () => {
+        renderRecibo();
+        window.print();
+      });
+
+      const bindImageUpload = (inputId, key) => {
+        document.getElementById(inputId).addEventListener('change', (e) => {
+          if (!isOwner()) return;
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state[key] = String(reader.result || '');
+            saveState();
+            renderRecibo();
+            showToast('Imagen actualizada.');
+          };
+          reader.readAsDataURL(file);
+        });
+      };
+      bindImageUpload('input-logo', 'logoDataUrl');
+      bindImageUpload('input-qr', 'qrDataUrl');
+
+      document.getElementById('btn-reset-ventas').addEventListener('click', () => {
+        if (!isOwner()) return;
+        state.ventas = [];
+        state.correlativo = 1;
+        saveState();
+        renderVentas();
+        renderResumen();
+        showToast('Historial reiniciado.');
+      });
+
+
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        if (!session) return openAuthModal(true);
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = now.getFullYear();
+        const fechaNombre = `${dd}-${mm}-${yyyy}`;
+        const usuarioNombre = String(session.name || 'usuario').replace(/[\\/:*?"<>|]/g, '').trim();
+        const fDesde = document.getElementById('res-desde')?.value || '';
+        const fHasta = document.getElementById('res-hasta')?.value || '';
+        const sellerVentas = state.ventas.filter(v => v.vendedor === session.name && (!fDesde || v.fecha >= fDesde) && (!fHasta || v.fecha <= fHasta));
+        const sellerClientes = (state.clientes || []).filter(c => c.nombre === 'N/A' || sellerVentas.some(v => String(v.cliente || '').trim().toLowerCase() === String(c.nombre || '').trim().toLowerCase()));
+        const sellerResumen = {
+          boletas: sellerVentas.filter(v => !v.noEntregado).length,
+          totalVendido: sellerVentas.filter(v => !v.noEntregado).reduce((a, v) => a + Number(v.total || 0), 0),
+          rechazadas: sellerVentas.filter(v => Boolean(v.noEntregado)).length
+        };
+        const payload = {
+          type: isOwner() ? 'FULL' : 'SELLER_BACKUP',
+          backupId: `bk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          exportedAt: now.toISOString(),
+          exportedBy: session.name,
+          exportedRole: session.role,
+          state: isOwner()
+            ? state
+            : {
+                ventas: sellerVentas,
+                clientes: sellerClientes,
+                resumen: sellerResumen
+              },
+          auth: isOwner() ? JSON.parse(JSON.stringify(authState)) : undefined
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${usuarioNombre}_${fechaNombre}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        if (!session) return openAuthModal(true);
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const cleanText = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+            const parsed = JSON.parse(cleanText);
+            const incomingState = parsed.state || parsed;
+            const requestedMode = document.getElementById('import-mode')?.value || 'merge';
+            const mode = isOwner() ? requestedMode : 'merge';
+
+            // Si es archivo SOLO PRODUCTOS
+            if (parsed.type === 'ARACENA_PRODUCTS_ONLY') {
+              const incProds = Array.isArray(incomingState.productos) ? incomingState.productos : [];
+              const incCats = Array.isArray(incomingState.categorias) ? incomingState.categorias : [];
+              state.categorias = Array.from(new Set([...(state.categorias || []), ...incCats]));
+              const prodMap = new Map((state.productos || []).map(p => [p.id || p.nombre, p]));
+              incProds.forEach(p => {
+                const key = p.id || p.nombre;
+                const existing = prodMap.get(key);
+                prodMap.set(key, existing ? { ...existing, ...p, activo: p.activo !== false, imagen: p.imagen || existing.imagen || '' } : { ...p, activo: p.activo !== false });
+              });
+              state.productos = Array.from(prodMap.values());
+              saveState(true);
+              refreshAll();
+              showToast(`Productos importados (${incProds.length}).`);
+              e.target.value = '';
+              return;
+            }
+
+            if (mode === 'replace') {
+              state = normalizeState(incomingState);
+              if (parsed.auth) {
+                authState = {
+                  owners: Array.isArray(parsed.auth.owners) && parsed.auth.owners.length ? parsed.auth.owners : structuredClone(DEFAULT_AUTH.owners),
+                  sellers: Array.isArray(parsed.auth.sellers) ? parsed.auth.sellers : []
+                };
+                saveAuth(true);
+              }
+            } else {
+              const cats = new Set([...(state.categorias || []), ...(incomingState.categorias || [])]);
+              state.categorias = Array.from(cats);
+
+              const cliMap = new Map();
+              (state.clientes || []).forEach(c => cliMap.set(`${(c.nombre || '').toUpperCase()}|${c.celular || ''}`, c));
+              (incomingState.clientes || []).forEach(c => { const k=`${(c.nombre||'').toUpperCase()}|${c.celular||''}`; if(!cliMap.has(k)) cliMap.set(k,c); });
+              state.clientes = Array.from(cliMap.values());
+
+              const isOwnerBackup = parsed.type === 'FULL' || parsed.exportedRole === 'owner';
+              let replaceStockFromOwner = false;
+              if (isOwner() && isOwnerBackup && Array.isArray(incomingState.productos) && incomingState.productos.length) {
+                replaceStockFromOwner = !confirm('Estás importando un respaldo de otro Dueño.\n\nAceptar = CONSERVAR tu stock actual.\nCancelar = REEMPLAZAR tu stock con el del respaldo.');
+              }
+              const prodMap = new Map();
+              (state.productos || []).forEach(p => prodMap.set(p.id || p.nombre, p));
+              (incomingState.productos || []).forEach(p => {
+                const key=p.id||p.nombre; const existing=prodMap.get(key);
+                if(!existing) prodMap.set(key,{...p,activo:p.activo!==false});
+                else prodMap.set(key,{...existing,...p,activo:p.activo!==false,stock: replaceStockFromOwner ? Number(p.stock ?? 0) : Number(existing.stock ?? p.stock ?? 0),imagen:p.imagen||existing.imagen||'',detalle:p.detalle||existing.detalle||''});
+              });
+              state.productos=Array.from(prodMap.values());
+
+              const ventaMap = new Map();
+              (state.ventas || []).forEach(v => ventaMap.set(v.id || `${v.fecha}|${v.boleta}|${v.vendedor}`,v));
+              const nuevasVentas = [];
+              (incomingState.ventas || []).forEach(v => {
+                const key=v.id||`${v.fecha}|${v.boleta}|${v.vendedor}`;
+                if(!ventaMap.has(key)) {
+                  ventaMap.set(key,v);
+                  nuevasVentas.push(v);
+                }
+              });
+              state.ventas=Array.from(ventaMap.values());
+
+              // Si el Dueño importa un respaldo de Vendedor, descontar stock de las ventas nuevas
+              const isSellerBk = parsed.type === 'SELLER_BACKUP' || parsed.exportedRole === 'seller';
+              const bkId = parsed.backupId || '';
+              if (isOwner() && isSellerBk && nuevasVentas.length && (!bkId || !(state.appliedBackups || []).includes(bkId))) {
+                if (!Array.isArray(state.faltantes)) state.faltantes = [];
+                nuevasVentas.forEach(v => {
+                  if (v.noEntregado) return;
+                  (v.items || []).forEach(it => {
+                    const p = state.productos.find(x => x.id === it.prodId || x.nombre === it.nombre);
+                    if (p) {
+                      const stockActual = Math.max(0, Number(p.stock || 0));
+                      const cantVend = Number(it.cant || 0);
+                      const descontado = Math.min(stockActual, cantVend);
+                      const faltanteCant = Number((cantVend - descontado).toFixed(3));
+                      p.stock = Math.max(0, Number((stockActual - descontado).toFixed(2)));
+                      it.stockDescontado = descontado;
+                      it.faltanteCant = faltanteCant;
+                      if (faltanteCant > 0) {
+                        state.faltantes.unshift({
+                          id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                          ventaId: v.id,
+                          boleta: v.boleta,
+                          fecha: v.fecha,
+                          vendedor: v.vendedor || parsed.exportedBy || 'Vendedor',
+                          prodId: p.id,
+                          nombre: p.nombre,
+                          variacion: it.variacion || '',
+                          cantidad: faltanteCant,
+                          comprado: false
+                        });
+                      }
+                    }
+                  });
+                });
+                if (bkId) state.appliedBackups = [...(state.appliedBackups || []), bkId];
+              }
+
+              if (Array.isArray(incomingState.gastos)) {
+                const gastoMap = new Map();
+                (state.gastos || []).forEach(g => gastoMap.set(g.id || `${g.fecha}|${g.detalle}|${g.monto}`, g));
+                incomingState.gastos.forEach(g => {
+                  const key = g.id || `${g.fecha}|${g.detalle}|${g.monto}`;
+                  if (!gastoMap.has(key)) gastoMap.set(key, g);
+                });
+                state.gastos = Array.from(gastoMap.values()).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+              }
+
+              if (!state.logoDataUrl && incomingState.logoDataUrl) state.logoDataUrl=incomingState.logoDataUrl;
+              if (!state.qrDataUrl && incomingState.qrDataUrl) state.qrDataUrl=incomingState.qrDataUrl;
+              if (isOwner() && parsed.auth) {
+                authState.owners=mergeAuthUsers(authState.owners,parsed.auth.owners);
+                authState.sellers=mergeAuthUsers(authState.sellers,parsed.auth.sellers);
+                saveAuth(true);
+              }
+            }
+            normalizeBoletas();
+            window.state = state;
+            saveState(true);
+            if (isOwner()) saveAuth(true);
+            refreshAll();
+            renderAuthPanel();
+            showToast(mode === 'replace' ? 'Respaldo reemplazado y guardado.' : 'Respaldos fusionados y guardados.');
+          } catch (err) {
+            showToast('Archivo JSON inválido.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('btn-enviar').addEventListener('click', enviarArchivo);
+      primerUso();
+      navigator.storage?.persist?.();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    });
+  </script>
+</body>
+</html>
