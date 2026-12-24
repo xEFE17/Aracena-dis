@@ -212,6 +212,7 @@
   </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
+<style>#btn-enviar{display:none!important}</style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
   <!-- Barra superior -->
@@ -2708,6 +2709,7 @@
                 if (bkId) state.appliedBackups = [...(state.appliedBackups || []), bkId];
               }
 
+              if (isOwner() && Array.isArray(incomingState.compras)) state.compras = [...new Map([...incomingState.compras, ...(state.compras || [])].map(c => [c.id, c])).values()].sort((x, y) => y.id.localeCompare(x.id));
               if (Array.isArray(incomingState.gastos)) {
                 const gastoMap = new Map();
                 (state.gastos || []).forEach(g => gastoMap.set(g.id || `${g.fecha}|${g.detalle}|${g.monto}`, g));
@@ -2741,10 +2743,222 @@
         reader.readAsText(file);
       });
       document.getElementById('btn-enviar').addEventListener('click', enviarArchivo);
-      primerUso();
+      window.appLista = true; window.dispatchEvent(new Event('app-lista'));
       navigator.storage?.persist?.();
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
     });
   </script>
+<script>
+(() => {
+  const cls = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-xs';
+  const card = 'bg-white rounded-2xl p-3 shadow space-y-2';
+  const $ = id => document.getElementById(id);
+  const last = document.querySelector('.tab-btn[data-tab="gastos"]');
+  last.insertAdjacentHTML('afterend', '<button type="button" data-tab="compras" class="tab-btn owner-only hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-100 text-sky-900">Compras y Alertas</button><button type="button" data-tab="carga" class="tab-btn owner-only hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-violet-100 text-violet-900">Hoja de Carga</button>');
+  $('tab-gastos').insertAdjacentHTML('afterend', `
+  <section id="tab-compras" class="tab-section hidden space-y-3">
+    <form id="f-compra" class="${card}"><h2 class="font-bold">Registrar compra</h2>
+      <input id="c-prov" list="provs" placeholder="Proveedor" required class="${cls}"><datalist id="provs"></datalist>
+      <select id="c-prod" required class="${cls}"></select>
+      <input id="c-cant" type="number" step="any" min="0.01" placeholder="Cantidad" required class="${cls}">
+      <input id="c-costo" type="number" step="any" min="0" placeholder="Costo por unidad (Bs.)" required class="${cls}">
+      <button class="w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2">Guardar y sumar al stock</button></form>
+    <div class="${card}"><h2 class="font-bold">Alertas de stock bajo</h2><div id="alertas"></div></div>
+    <div class="${card}"><h2 class="font-bold">Últimas compras</h2><div id="compras"></div></div>
+  </section>
+  <section id="tab-carga" class="tab-section hidden space-y-3">
+    <div class="${card}"><h2 class="font-bold">Hoja de carga</h2><label class="text-xs">Pedidos tomados el día</label>
+      <input id="h-fecha" type="date" class="${cls}"><div id="hoja"></div></div>
+  </section>`);
+  const row = (a, b) => `<div class="flex justify-between items-center gap-2 text-xs border-b py-1"><span>${a}</span><span class="font-bold text-right">${b}</span></div>`;
+  const e = escapeAttr;
+  function compras() {
+    const lista = state.compras || [];
+    const prods = state.productos.filter(p => p.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    $('c-prod').innerHTML = '<option value="">Producto…</option>' + prods.map(p => `<option value="${e(p.id)}">${e(p.nombre)}</option>`).join('');
+    $('provs').innerHTML = [...new Set(lista.map(c => c.proveedor))].map(n => `<option value="${e(n)}">`).join('');
+    const bajos = prods.filter(p => Number(p.stock || 0) <= Number(p.stockMin ?? 5));
+    $('alertas').innerHTML = bajos.map(p => row(`${e(p.nombre)} (stock ${Number(p.stock || 0)})`, `mín. <input type="number" min="0" data-min="${e(p.id)}" value="${Number(p.stockMin ?? 5)}" class="w-14 border rounded px-1">`)).join('') || '<p class="text-xs">Sin alertas.</p>';
+    $('compras').innerHTML = lista.slice(0, 30).map(c => row(`${e(c.fecha)} · ${e(c.proveedor)}<br>${c.cant} × ${e(c.nombre)}`, `${formatBs(c.cant * c.costo)}<br><button data-del="${c.id}" class="text-rose-600">Anular</button>`)).join('') || '<p class="text-xs">Aún no hay compras.</p>';
+  }
+  function hoja() {
+    const f = $('h-fecha').value, ventas = state.ventas.filter(v => v.fecha === f && !v.noEntregado), tot = {};
+    ventas.forEach(v => v.items.forEach(i => { const k = i.nombre + (i.variacion ? ' · ' + i.variacion : ''); tot[k] = (tot[k] || 0) + Number(i.cant); }));
+    $('hoja').innerHTML = !ventas.length ? '<p class="text-xs">No hay pedidos ese día.</p>' :
+      '<h3 class="font-bold text-sm mt-2">Cargar al vehículo</h3>' + Object.keys(tot).sort().map(k => row(e(k), Number(tot[k].toFixed(3)))).join('') +
+      '<h3 class="font-bold text-sm mt-3">Entregas</h3>' + ventas.map(v => row(`☐ ${e(v.cliente)} · ${e(v.celular)}<br>Vendedor: ${e(v.vendedor)}`, formatBs(v.total))).join('') +
+      row('TOTAL', formatBs(ventas.reduce((a, v) => a + Number(v.total), 0)));
+  }
+  const cambiar = window.switchTab;
+  window.switchTab = t => {
+    if ((t === 'compras' || t === 'carga') && !isOwner()) return showToast('Solo el Dueño puede acceder.');
+    cambiar(t);
+    if (t === 'compras') compras();
+    if (t === 'carga') { if (!$('h-fecha').value) { const d = new Date(Date.now() - 86400000); $('h-fecha').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } hoja(); }
+  };
+  const guardar = () => { saveState(); refreshAll(); compras(); };
+  $('h-fecha').addEventListener('change', hoja);
+  $('f-compra').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const p = state.productos.find(x => x.id === $('c-prod').value), cant = Number($('c-cant').value), costo = Number($('c-costo').value);
+    if (!isOwner() || !p) return;
+    state.compras = state.compras || [];
+    state.compras.unshift({ id: 'co_' + Date.now(), fecha: hoyLocal(), proveedor: $('c-prov').value.trim(), prodId: p.id, nombre: p.nombre, cant, costo });
+    p.stock = Number((Number(p.stock || 0) + cant).toFixed(2)); p.compra = costo;
+    ev.target.reset(); guardar(); showToast('Compra registrada.');
+  });
+  $('tab-compras').addEventListener('change', ev => {
+    const p = state.productos.find(x => x.id === ev.target.dataset.min);
+    if (p) { p.stockMin = Number(ev.target.value); guardar(); }
+  });
+  $('tab-compras').addEventListener('click', ev => {
+    const c = (state.compras || []).find(x => x.id === ev.target.dataset.del);
+    if (!c || !confirm('¿Anular esta compra? Se restará del stock.')) return;
+    const p = state.productos.find(x => x.id === c.prodId);
+    if (p) p.stock = Math.max(0, Number((Number(p.stock || 0) - c.cant).toFixed(2)));
+    state.compras = state.compras.filter(x => x !== c); guardar();
+  });
+})();
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, onSnapshot, writeBatch, increment } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: "AIzaSyC3GjLmVRH44HylFZYK8Ke2-W87gs9Fduw",
+  authDomain: "distribuidora-aracena.firebaseapp.com",
+  projectId: "distribuidora-aracena",
+  storageBucket: "distribuidora-aracena.firebasestorage.app",
+  messagingSenderId: "295751284651",
+  appId: "1:295751284651:web:05e3d1d5645258193684ee"
+});
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+const COLS = ['productos', 'clientes', 'ventas', 'faltantes', 'gastos', 'compras'];
+const FUERA = [...COLS, 'sync', 'correlativo'];
+const cfgRef = doc(db, 'config', 'general');
+const remoto = {}; let cfgRemota = ''; let activo = false; let parar = [];
+const limpio = o => JSON.parse(JSON.stringify(o));
+const config = () => limpio(Object.fromEntries(Object.entries(state).filter(([k]) => !FUERA.includes(k))));
+const vaciar = () => { COLS.forEach(c => remoto[c] = new Map()); cfgRemota = ''; };
+
+// Envía solo lo que cambió
+function subir() {
+  const ops = [];
+  for (const c of COLS) {
+    const vistos = new Set();
+    for (const item of state[c] || []) {
+      const id = String(item.id); vistos.add(id);
+      const nuevo = limpio(item), antes = remoto[c].get(id);
+      if (antes && JSON.stringify(antes) === JSON.stringify(nuevo)) continue;
+      let datos = nuevo, opc = {};
+      if (c === 'productos' && antes) {
+        // el stock se suma/resta para que dos vendedores no se pisen
+        const dif = Number(nuevo.stock || 0) - Number(antes.stock || 0);
+        datos = { ...nuevo }; delete datos.stock;
+        if (dif) datos.stock = increment(dif);
+        opc = { merge: true };
+      }
+      ops.push(b => b.set(doc(db, c, id), datos, opc));
+      remoto[c].set(id, nuevo);
+    }
+    for (const id of [...remoto[c].keys()]) if (!vistos.has(id)) {
+      ops.push(b => b.delete(doc(db, c, id))); remoto[c].delete(id);
+    }
+  }
+  const cfg = config(), txt = JSON.stringify(cfg);
+  if (isOwner() && txt !== cfgRemota) { ops.push(b => b.set(cfgRef, cfg)); cfgRemota = txt; }
+  for (let i = 0; i < ops.length; i += 400) {
+    const b = writeBatch(db); ops.slice(i, i + 400).forEach(f => f(b));
+    b.commit().catch(e => showToast('No se pudo guardar en la nube: ' + e.code));
+  }
+}
+
+const guardarLocal = window.saveState;
+window.saveState = () => { guardarLocal(false); if (activo) subir(); };
+window.saveAuth = () => {};
+window.validateSession = () => {};
+
+function aplicar() {
+  (state.compras || []).sort((a, b) => b.id.localeCompare(a.id));
+  state.ventas.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || Number(b.boleta || 0) - Number(a.boleta || 0));
+  state.correlativo = state.ventas.length + 1;
+  guardarLocal(false);
+  refreshAll();
+}
+
+function escuchar() {
+  const faltan = new Set([...COLS, 'config']);
+  const listo = c => { faltan.delete(c); if (!faltan.size) { activo = true; aplicar(); } };
+  const error = e => showToast('Error de la nube: ' + e.code);
+  parar.push(onSnapshot(cfgRef, s => {
+    if (s.exists()) { cfgRemota = JSON.stringify(s.data()); Object.assign(state, s.data()); }
+    listo('config');
+  }, error));
+  COLS.forEach(c => parar.push(onSnapshot(collection(db, c), s => {
+    remoto[c] = new Map(s.docs.map(d => [d.id, d.data()]));
+    state[c] = s.docs.map(d => limpio(d.data()));
+    listo(c);
+  }, error)));
+}
+
+function iniciar() {
+  const viejo = document.getElementById('form-login');
+  const form = viejo.cloneNode(true); viejo.replaceWith(form);
+  const clave = form.querySelector('#login-password');
+  const correo = document.createElement('input');
+  Object.assign(correo, { type: 'email', required: true, placeholder: 'Correo', className: clave.className });
+  correo.style.marginBottom = '8px';
+  clave.before(correo);
+  const ver = document.createElement('label');
+  ver.innerHTML = '<input type="checkbox"> Ver contraseña';
+  ver.style.cssText = 'display:block;font-size:12px;margin:8px 0';
+  ver.firstChild.addEventListener('change', e => clave.type = e.target.checked ? 'text' : 'password');
+  clave.after(ver);
+  const olvido = document.createElement('button');
+  olvido.type = 'button'; olvido.textContent = '¿Olvidaste tu contraseña?';
+  olvido.style.cssText = 'font-size:12px;text-decoration:underline;margin-bottom:8px';
+  olvido.addEventListener('click', async () => {
+    if (!correo.value.trim()) return alert('Primero escribe tu correo.');
+    try { await sendPasswordResetEmail(auth, correo.value.trim()); alert('Si el correo está registrado, recibirás un enlace. Revisa también el spam.'); }
+    catch (err) { alert('Error: ' + err.code); }
+  });
+  ver.after(olvido);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await signInWithEmailAndPassword(auth, correo.value.trim(), clave.value); }
+    catch (err) { alert('No se pudo entrar.\nError: ' + err.code + '\nCorreo usado: ' + correo.value.trim() + '\nAbierto como: ' + location.protocol); }
+  });
+  const salir = document.getElementById('btn-logout');
+  const salirNuevo = salir.cloneNode(true); salir.replaceWith(salirNuevo);
+  salirNuevo.addEventListener('click', () => {
+    session = null; localStorage.removeItem(SESSION_KEY); applyPermissions(); openAuthModal(true);
+    signOut(auth).catch(err => alert('Error al cerrar sesión: ' + err.code));
+  });
+  document.getElementById('owner-auth-panel').style.display = 'none';
+
+  onAuthStateChanged(auth, async user => {
+    parar.forEach(f => f()); parar = []; activo = false; vaciar();
+    session = null; authState = { owners: [], sellers: [] };
+    localStorage.removeItem(SESSION_KEY);
+    if (!user) { applyPermissions(); openAuthModal(true); return; }
+    try {
+      const perfil = await getDoc(doc(db, 'usuarios', user.uid));
+      if (!perfil.exists()) { showToast('Este usuario no tiene rol asignado.'); return signOut(auth); }
+      const { nombre, rol } = perfil.data();
+      session = { id: user.uid, name: nombre, role: rol === 'dueno' ? 'owner' : 'seller' };
+      const cfg = await getDocFromServer(cfgRef).catch(() => null);
+      if (cfg && !cfg.exists()) {
+        if (!isOwner() || !confirm('La nube está vacía. ¿Subir los datos de este equipo?')) return signOut(auth);
+        activo = true; subir(); activo = false;
+      }
+      closeAuthModal(); applyPermissions(); escuchar();
+    } catch (e) { showToast('No se pudo entrar: ' + e.code); signOut(auth); }
+  });
+}
+if (window.appLista) iniciar(); else window.addEventListener('app-lista', iniciar, { once: true });
+</script>
 </body>
 </html>
