@@ -213,6 +213,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
 <style>#btn-enviar{display:none!important}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
   <!-- Barra superior -->
@@ -319,6 +321,7 @@
           <button id="btn-imprimir-recibo" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black">
             Imprimir Boleta 80mm
           </button>
+          <button id="btn-celular" type="button" class="owner-only hidden px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cambiar celular</button>
           <label id="lbl-upload-logo" class="cursor-pointer px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">
             Subir Logo
             <input id="input-logo" type="file" accept="image/*" class="hidden" />
@@ -867,6 +870,22 @@
 
 
     function hoyLocal() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+    async function imprimirCelular() {
+      if (!window.html2canvas || !window.jspdf) return showToast('Abre la app con internet una vez para activar la impresión.');
+      showToast('Preparando recibo de 80 mm…');
+      const lienzo = await html2canvas(document.getElementById('receipt-container'), { scale: 3, backgroundColor: '#fff', useCORS: true,
+        onclone: doc => { const r = doc.getElementById('receipt-container'); r.style.cssText += ';width:272px;max-width:272px;margin:0;padding:4px'; } });
+      const alto = lienzo.height * 72 / lienzo.width + 6;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [80, alto], orientation: alto >= 80 ? 'p' : 'l' });
+      pdf.addImage(lienzo.toDataURL('image/png'), 'PNG', 4, 3, 72, alto - 6);
+      const file = new File([pdf.output('blob')], 'recibo_80mm.pdf', { type: 'application/pdf' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try { return await navigator.share({ files: [file] }); }
+        catch (err) { if (err.name === 'AbortError') return; }
+      }
+      pdf.save('recibo_80mm.pdf');
+    }
 
     async function enviarArchivo() {
       if (!session) return openAuthModal(true);
@@ -1473,7 +1492,7 @@
         </div>
         <p class="receipt-son">SON ${numeroALetrasBs(v.total)}</p>
         ${state.qrDataUrl ? `<img src="${state.qrDataUrl}" alt="QR" class="receipt-qr" />` : ''}
-        <p class="receipt-footer-wa">Pedidos al WhatsApp 73965550</p>
+        <p class="receipt-footer-wa">Pedidos al WhatsApp ${escapeAttr(state.celular || '73965550')}</p>
         <p class="receipt-footer-thanks">GRACIAS POR SU COMPRA</p>
       `;
     }
@@ -2522,7 +2541,7 @@
 
       document.getElementById('btn-imprimir-recibo').addEventListener('click', () => {
         renderRecibo();
-        window.print();
+        if (/Android/i.test(navigator.userAgent)) imprimirCelular(); else window.print();
       });
 
       const bindImageUpload = (inputId, key) => {
@@ -2759,7 +2778,9 @@
   <section id="tab-compras" class="tab-section hidden space-y-3">
     <form id="f-compra" class="${card}"><h2 class="font-bold">Registrar compra</h2>
       <input id="c-prov" list="provs" placeholder="Proveedor" required class="${cls}"><datalist id="provs"></datalist>
+      <input id="c-buscar" type="search" placeholder="🔍 Buscar producto" class="${cls}">
       <select id="c-prod" required class="${cls}"></select>
+      <select id="c-var" class="${cls} hidden"></select>
       <input id="c-cant" type="number" step="any" min="0.01" placeholder="Cantidad" required class="${cls}">
       <input id="c-costo" type="number" step="any" min="0" placeholder="Costo por unidad (Bs.)" required class="${cls}">
       <button class="w-full rounded-xl bg-slate-900 text-white text-xs font-bold py-2">Guardar y sumar al stock</button></form>
@@ -2775,12 +2796,49 @@
   function compras() {
     const lista = state.compras || [];
     const prods = state.productos.filter(p => p.activo !== false).sort((a, b) => a.nombre.localeCompare(b.nombre));
-    $('c-prod').innerHTML = '<option value="">Producto…</option>' + prods.map(p => `<option value="${e(p.id)}">${e(p.nombre)}</option>`).join('');
+    filtrar();
     $('provs').innerHTML = [...new Set(lista.map(c => c.proveedor))].map(n => `<option value="${e(n)}">`).join('');
     const bajos = prods.filter(p => Number(p.stock || 0) <= Number(p.stockMin ?? 5));
     $('alertas').innerHTML = bajos.map(p => row(`${e(p.nombre)} (stock ${Number(p.stock || 0)})`, `mín. <input type="number" min="0" data-min="${e(p.id)}" value="${Number(p.stockMin ?? 5)}" class="w-14 border rounded px-1">`)).join('') || '<p class="text-xs">Sin alertas.</p>';
-    $('compras').innerHTML = lista.slice(0, 30).map(c => row(`${e(c.fecha)} · ${e(c.proveedor)}<br>${c.cant} × ${e(c.nombre)}`, `${formatBs(c.cant * c.costo)}<br><button data-del="${c.id}" class="text-rose-600">Anular</button>`)).join('') || '<p class="text-xs">Aún no hay compras.</p>';
+    $('compras').innerHTML = lista.slice(0, 30).map(c => row(`${e(c.fecha)} · ${e(c.proveedor)}<br>${c.cant} × ${e(c.nombre)}${c.variante ? ' · ' + e(c.variante) : ''}`, `${formatBs(c.cant * c.costo)}<br><button data-del="${c.id}" class="text-rose-600">Anular</button>`)).join('') || '<p class="text-xs">Aún no hay compras.</p>';
   }
+  const sinTilde = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function filtrar() {
+    const q = sinTilde($('c-buscar').value.trim()), antes = $('c-prod').value;
+    const l = state.productos.filter(p => p.activo !== false && sinTilde(p.nombre).includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    $('c-prod').innerHTML = `<option value="">Producto… (${l.length})</option>` + l.map(p => `<option value="${e(p.id)}">${e(p.nombre)}</option>`).join('');
+    $('c-prod').value = l.some(p => p.id === antes) ? antes : (q && l.length === 1 ? l[0].id : '');
+    variantes();
+  }
+  function variantes() {
+    const p = state.productos.find(x => x.id === $('c-prod').value), v = (p?.variaciones || []).filter(Boolean), sel = $('c-var'), antes = sel.value;
+    sel.classList.toggle('hidden', !v.length); sel.required = v.length > 0;
+    sel.innerHTML = '<option value="">Elige la variante…</option>' + v.map(n => `<option value="${e(n)}">${e(n)} (stock ${Number(p.varStock?.[n] || 0)})</option>`).join('');
+    sel.value = v.includes(antes) ? antes : '';
+  }
+  const moverVar = (p, v, n) => { if (p && v) p.varStock = { ...p.varStock, [v]: Math.max(0, Number((Number(p.varStock?.[v] || 0) + n).toFixed(2))) }; };
+  $('c-buscar').addEventListener('input', filtrar);
+  $('c-prod').addEventListener('change', variantes);
+  // las ventas también descuentan el stock de la variante
+  let base = null;
+  const vendido = () => { const m = {}; state.ventas.forEach(v => { if (!v.noEntregado) v.items.forEach(i => { if (i.variacion) { const k = JSON.stringify([i.prodId, i.variacion]); m[k] = (m[k] || 0) + Number(i.stockDescontado ?? i.cant ?? 0); } }); }); return m; };
+  window.baseVariantes = () => { base = vendido(); };
+  window.ajustarVariantes = () => {
+    if (!base) return;
+    const ahora = vendido();
+    if (state.ventas.length) new Set([...Object.keys(base), ...Object.keys(ahora)]).forEach(k => {
+      const [id, v] = JSON.parse(k), dif = (ahora[k] || 0) - (base[k] || 0), p = state.productos.find(x => x.id === id);
+      if (dif && p?.varStock && v in p.varStock) moverVar(p, v, -dif);
+    });
+    base = ahora;
+  };
+  $('btn-celular').addEventListener('click', () => {
+    if (!isOwner()) return;
+    const n = prompt('Nuevo celular de la distribuidora:', state.celular || '73965550');
+    if (n === null) return;
+    if (!/^[0-9+ -]{7,20}$/.test(n.trim())) return showToast('Número no válido.');
+    state.celular = n.trim(); saveState(); renderRecibo(); showToast('Celular actualizado.');
+  });
   function hoja() {
     const f = $('h-fecha').value, ventas = state.ventas.filter(v => v.fecha === f && !v.noEntregado), tot = {};
     ventas.forEach(v => v.items.forEach(i => { const k = i.nombre + (i.variacion ? ' · ' + i.variacion : ''); tot[k] = (tot[k] || 0) + Number(i.cant); }));
@@ -2802,10 +2860,13 @@
     ev.preventDefault();
     const p = state.productos.find(x => x.id === $('c-prod').value), cant = Number($('c-cant').value), costo = Number($('c-costo').value);
     if (!isOwner() || !p) return;
+    const variante = $('c-var').value;
+    if ((p.variaciones || []).filter(Boolean).length && !variante) return showToast('Elige la variante.');
+    moverVar(p, variante, cant);
     state.compras = state.compras || [];
-    state.compras.unshift({ id: 'co_' + Date.now(), fecha: hoyLocal(), proveedor: $('c-prov').value.trim(), prodId: p.id, nombre: p.nombre, cant, costo });
+    state.compras.unshift({ id: 'co_' + Date.now(), fecha: hoyLocal(), proveedor: $('c-prov').value.trim(), prodId: p.id, nombre: p.nombre, variante, cant, costo });
     p.stock = Number((Number(p.stock || 0) + cant).toFixed(2)); p.compra = costo;
-    ev.target.reset(); guardar(); showToast('Compra registrada.');
+    ev.target.reset(); $('c-prod').value = ''; guardar(); showToast('Compra registrada.');
   });
   $('tab-compras').addEventListener('change', ev => {
     const p = state.productos.find(x => x.id === ev.target.dataset.min);
@@ -2816,6 +2877,7 @@
     if (!c || !confirm('¿Anular esta compra? Se restará del stock.')) return;
     const p = state.productos.find(x => x.id === c.prodId);
     if (p) p.stock = Math.max(0, Number((Number(p.stock || 0) - c.cant).toFixed(2)));
+    moverVar(p, c.variante, -c.cant);
     state.compras = state.compras.filter(x => x !== c); guardar();
   });
 })();
@@ -2823,7 +2885,7 @@
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, onSnapshot, writeBatch, increment } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, onSnapshot, writeBatch, increment, deleteField } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey: "AIzaSyC3GjLmVRH44HylFZYK8Ke2-W87gs9Fduw",
@@ -2859,6 +2921,14 @@ function subir() {
         const dif = Number(nuevo.stock || 0) - Number(antes.stock || 0);
         datos = { ...nuevo }; delete datos.stock;
         if (dif) datos.stock = increment(dif);
+        const va = antes.varStock || {}, vn = nuevo.varStock || {}, cambios = {};
+        for (const k of new Set([...Object.keys(va), ...Object.keys(vn)])) {
+          if (!(k in vn)) cambios[k] = deleteField();
+          else if (!(k in va)) cambios[k] = vn[k];
+          else if (vn[k] !== va[k]) cambios[k] = increment(Number(vn[k]) - Number(va[k]));
+        }
+        delete datos.varStock;
+        if (Object.keys(cambios).length) datos.varStock = cambios;
         opc = { merge: true };
       }
       ops.push(b => b.set(doc(db, c, id), datos, opc));
@@ -2877,7 +2947,7 @@ function subir() {
 }
 
 const guardarLocal = window.saveState;
-window.saveState = () => { guardarLocal(false); if (activo) subir(); };
+window.saveState = () => { window.ajustarVariantes?.(); guardarLocal(false); if (activo) subir(); };
 window.saveAuth = () => {};
 window.validateSession = () => {};
 
@@ -2886,6 +2956,7 @@ function aplicar() {
   state.ventas.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || Number(b.boleta || 0) - Number(a.boleta || 0));
   state.correlativo = state.ventas.length + 1;
   guardarLocal(false);
+  window.baseVariantes?.();
   refreshAll();
 }
 
