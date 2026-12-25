@@ -213,8 +213,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f172a">
 <style>#btn-enviar{display:none!important}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
   <!-- Barra superior -->
@@ -872,19 +871,24 @@
     function hoyLocal() { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 
     async function imprimirCelular() {
-      if (!window.html2canvas || !window.jspdf) return showToast('Abre la app con internet una vez para activar la impresión.');
-      showToast('Preparando recibo de 80 mm…');
-      const lienzo = await html2canvas(document.getElementById('receipt-container'), { scale: 3, backgroundColor: '#fff', useCORS: true,
-        onclone: doc => { const r = doc.getElementById('receipt-container'); r.style.cssText += ';width:272px;max-width:272px;margin:0;padding:4px'; } });
-      const alto = lienzo.height * 72 / lienzo.width + 6;
-      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [80, alto], orientation: alto >= 80 ? 'p' : 'l' });
-      pdf.addImage(lienzo.toDataURL('image/png'), 'PNG', 4, 3, 72, alto - 6);
-      const file = new File([pdf.output('blob')], 'recibo_80mm.pdf', { type: 'application/pdf' });
+      if (!window.htmlToImage) return showToast('Abre la app con internet una vez para activar la impresión.');
+      showToast('Preparando recibo…');
+      const r = document.getElementById('receipt-container'), antes = r.style.cssText;
+      let blob;
+      try {
+        r.style.cssText += ';width:272px;max-width:272px;margin:0;padding:6px 3px 16px;box-sizing:border-box;background:#fff';
+        await document.fonts.ready;
+        await Promise.all([...r.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+        blob = await htmlToImage.toBlob(r, { pixelRatio: 576 / 272, width: 272, height: Math.ceil(r.getBoundingClientRect().height), backgroundColor: '#ffffff' });
+      } catch (err) { return showToast('No se pudo preparar el recibo.'); }
+      finally { r.style.cssText = antes; }
+      const file = new File([blob], 'recibo_80mm.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         try { return await navigator.share({ files: [file] }); }
         catch (err) { if (err.name === 'AbortError') return; }
       }
-      pdf.save('recibo_80mm.pdf');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      showToast('Imagen guardada en Descargas.');
     }
 
     async function enviarArchivo() {
