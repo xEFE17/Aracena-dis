@@ -763,7 +763,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Stock</label>
-            <input id="prod-stock" type="number" step="0.25" min="0" required placeholder="Stock" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            <input id="prod-stock" type="number" step="any" min="0" required placeholder="Stock" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">P. Compra</label>
@@ -1611,7 +1611,19 @@
       updateProdImgPreview('');
     }
 
+    // con variantes, el stock general es la suma y no se edita
+    function sincronizarStock() {
+      const total = document.getElementById('prod-stock');
+      const campos = [...document.querySelectorAll('.prod-var-stock-input')];
+      total.readOnly = campos.length > 0;
+      total.title = campos.length ? 'Suma de las variantes' : '';
+      total.style.background = campos.length ? '#e2e8f0' : '';
+      if (campos.length) total.value = Number(campos.reduce((n, i) => n + Math.max(0, Number(i.value || 0)), 0).toFixed(3));
+    }
+    document.addEventListener('input', e => { if (e.target.classList?.contains('prod-var-stock-input')) sincronizarStock(); });
+
     function renderProdVarStocksEditor(vars = [], varStockMap = {}) {
+      setTimeout(sincronizarStock);
       const box = document.getElementById('prod-var-stocks');
       if (!box) return;
       const cleanVars = (Array.isArray(vars) ? vars : []).map(v => String(v || '').trim()).filter(Boolean);

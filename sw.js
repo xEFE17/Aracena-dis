@@ -1,4 +1,4 @@
-const C = 'aracena-v8';
+const C = 'aracena-v9';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(C);
   await c.addAll(['./', 'manifest.json', 'icono-192.png', 'icono-512.png'].map(u => new Request(u, { cache: 'reload' })));
