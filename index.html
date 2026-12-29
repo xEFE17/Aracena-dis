@@ -1318,7 +1318,7 @@
       if (existing) {
         existing.cant = Number((existing.cant + cantidad).toFixed(3));
       } else {
-        carrito.push({ prodId: p.id, nombre: p.nombre, variacion, cant: cantidad, pu, ajuste: 0, compra: Number(p.compra) || 0 });
+        carrito.push({ prodId: p.id, nombre: p.nombre, variacion, cant: cantidad, pu, ajuste: 0, compra: costoDe(p, variacion) });
       }
       renderCarrito();
       avisoAgregado(p.nombre + (variacion ? ` (${variacion})` : ''));
@@ -1672,19 +1672,27 @@
     }
     document.addEventListener('input', e => { if (e.target.classList?.contains('prod-var-stock-input')) sincronizarStock(); });
 
+    // precio de compra propio de la variante; si no tiene, el general del producto
+    const costoDe = (p, v) => Number(p?.varCompra?.[v]) || Number(p?.compra) || 0;
+
     function renderProdVarStocksEditor(vars = [], varStockMap = {}) {
       setTimeout(sincronizarStock);
       const box = document.getElementById('prod-var-stocks');
       if (!box) return;
+      const escrito = {};
+      if (box.dataset.id === String(editingProductId)) box.querySelectorAll('.prod-var-compra-input').forEach(i => escrito[i.dataset.varName] = i.value);
+      box.dataset.id = String(editingProductId);
+      const prodEditado = state.productos.find(x => x.id === editingProductId);
       const cleanVars = (Array.isArray(vars) ? vars : []).map(v => String(v || '').trim()).filter(Boolean);
       if (!cleanVars.length) {
         box.innerHTML = '<p class="text-[11px] text-slate-400">Escribe variaciones arriba para asignar stock por variante.</p>';
         return;
       }
-      box.innerHTML = cleanVars.map((v, i) => `
+      box.innerHTML = '<p class="text-[10px] text-slate-500 text-right">Stock · Precio de compra</p>' + cleanVars.map((v, i) => `
         <div class="flex items-center justify-between gap-2">
           <span class="font-bold text-slate-700">${escapeAttr(v)}</span>
-          <input type="number" step="0.25" min="0" data-var-name="${escapeAttr(v)}" value="${Number(varStockMap[v] ?? 0)}" class="prod-var-stock-input w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" />
+          <input type="number" step="0.25" min="0" data-var-name="${escapeAttr(v)}" value="${Number(varStockMap[v] ?? 0)}" class="prod-var-stock-input w-24 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs" title="Stock" />
+          <input type="number" step="any" min="0" data-var-name="${escapeAttr(v)}" value="${escapeAttr(escrito[v] ?? (costoDe(prodEditado, v) || ''))}" placeholder="P. compra" title="Precio de compra" class="prod-var-compra-input w-24 rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs" />
         </div>
       `).join('');
     }
@@ -1947,7 +1955,7 @@
       (v.items || []).forEach(it => {
         if (!it.costoFijado) {
           const p = state.productos.find(x => x.id === it.prodId);
-          it.compra = Number(p?.compra ?? it.compra) || 0;
+          it.compra = p ? costoDe(p, it.variacion) : Number(it.compra) || 0;
           it.costoFijado = true;
         }
         ganancia += Number(it.cant || 0) * (Number(it.pu || 0) - Number(it.compra || 0)) + Number(it.ajuste || 0);
@@ -2069,7 +2077,7 @@
     };
     window.updateEditVentaItemQty = (i, val) => { const n = Number(val); if (n > 0 && editingVentaItems[i]) { editingVentaItems[i].cant = Number(n.toFixed(3)); renderEditVentaItems(); } };
     window.updateEditVentaItemAdj = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].ajuste = Number(val) || 0; renderEditVentaItems(); } };
-    window.updateEditVentaItemVar = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].variacion = String(val ?? '').trim(); renderEditVentaItems(); } };
+    window.updateEditVentaItemVar = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].variacion = String(val ?? '').trim(); const it = editingVentaItems[i], p = state.productos.find(x => x.id === it.prodId); if (p && !it.costoFijado) it.compra = costoDe(p, it.variacion); renderEditVentaItems(); } };
     window.removeEditVentaItem = (i) => { editingVentaItems.splice(i, 1); renderEditVentaItems(); };
 
     window.deleteVenta = (id) => {
@@ -2545,7 +2553,7 @@
           variacion = vs[Number(prompt('Elige la variante (número):\n' + vs.map((n, i) => `${i + 1}. ${n}`).join('\n'))) - 1];
           if (!variacion) return showToast('Elige una variante válida.');
         }
-        editingVentaItems.push({ prodId: p.id, nombre: p.nombre, variacion, cant: qty, pu: Number(p.venta || 0), ajuste: 0, compra: Number(p.compra || 0) });
+        editingVentaItems.push({ prodId: p.id, nombre: p.nombre, variacion, cant: qty, pu: Number(p.venta || 0), ajuste: 0, compra: costoDe(p, variacion) });
         renderEditVentaItems();
       });
       document.getElementById('btn-save-edit-venta').addEventListener('click', () => {
@@ -2656,6 +2664,7 @@
           stock: Number(document.getElementById('prod-stock').value || 0),
           activo: existing ? existing.activo !== false : true,
           variaciones: document.getElementById('prod-variaciones').value.split(',').map(s => s.trim()).filter(Boolean),
+          varCompra: Object.fromEntries([...document.querySelectorAll('.prod-var-compra-input')].map(i => [i.dataset.varName, Math.max(0, Number(i.value || 0))])),
           varStock: (() => {
             const map = {};
             document.querySelectorAll('.prod-var-stock-input').forEach(inp => {
@@ -2924,14 +2933,25 @@
     $('c-prod').value = l.some(p => p.id === antes) ? antes : (q && l.length === 1 ? l[0].id : '');
     variantes();
   }
+  let claveCosto = '';
+  function rellenarCosto() {
+    const p = state.productos.find(x => x.id === $('c-prod').value);
+    const falta = p && (p.variaciones || []).filter(Boolean).length && !$('c-var').value;
+    const clave = p && !falta ? p.id + '|' + $('c-var').value : '';
+    if (clave === claveCosto) return;
+    claveCosto = clave;
+    $('c-costo').value = clave ? (costoDe(p, $('c-var').value) || '') : '';
+  }
   function variantes() {
     const p = state.productos.find(x => x.id === $('c-prod').value), v = (p?.variaciones || []).filter(Boolean), sel = $('c-var'), antes = sel.value;
     sel.classList.toggle('hidden', !v.length); sel.required = v.length > 0;
     sel.innerHTML = '<option value="">Elige la variante…</option>' + v.map(n => `<option value="${e(n)}">${e(n)} (stock ${Number(p.varStock?.[n] || 0)})</option>`).join('');
     sel.value = v.includes(antes) ? antes : '';
+    rellenarCosto();
   }
   $('c-buscar').addEventListener('input', filtrar);
   $('c-prod').addEventListener('change', variantes);
+  $('c-var').addEventListener('change', rellenarCosto);
   $('btn-celular').addEventListener('click', () => {
     if (!isOwner()) return;
     const n = prompt('Nuevo celular de la distribuidora:', state.celular || '73965550');
@@ -2964,8 +2984,9 @@
     if ((p.variaciones || []).filter(Boolean).length && !variante) return showToast('Elige la variante.');
         state.compras = state.compras || [];
     state.compras.unshift({ id: 'co_' + Date.now(), fecha: hoyLocal(), proveedor: $('c-prov').value.trim(), prodId: p.id, nombre: p.nombre, variante, cant, costo });
-    devolverStock(p, variante, cant); p.compra = costo;
-    ev.target.reset(); $('c-prod').value = ''; guardar(); showToast('Compra registrada.');
+    devolverStock(p, variante, cant);
+    if (variante) p.varCompra = { ...p.varCompra, [variante]: costo }; else p.compra = costo;
+    ev.target.reset(); claveCosto = ''; $('c-prod').value = ''; guardar(); showToast('Compra registrada.');
   });
   $('tab-compras').addEventListener('click', ev => {
     const c = (state.compras || []).find(x => x.id === ev.target.dataset.del);
