@@ -741,6 +741,10 @@
         <button id="btn-edit-venta-add-item" type="button" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Agregar</button>
       </div>
       <div id="edit-venta-items" class="divide-y divide-slate-100 max-h-[260px] overflow-y-auto"></div>
+      <div class="space-y-1 pt-2">
+        <label class="flex items-center gap-2 text-sm font-bold"><input id="edit-rebaja-on" type="checkbox" class="w-4 h-4 accent-emerald-600">Aplicar rebaja</label>
+        <input id="edit-rebaja" type="number" min="0" step="any" inputmode="decimal" placeholder="Monto de la rebaja (Bs.)" class="hidden w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+      </div>
       <div class="flex items-center justify-between pt-2 border-t border-slate-200">
         <span class="text-sm font-black">TOTAL: <span id="edit-venta-total">0,00 Bs.</span></span>
         <button type="button" onclick="deleteVenta(editingVentaId)" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">Eliminar venta</button>
@@ -1287,6 +1291,20 @@
       }).join('');
     }
 
+    let relojAviso;
+    function avisoAgregado(nombre) {
+      let el = document.getElementById('aviso-agregado');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'aviso-agregado'; el.setAttribute('role', 'status');
+        el.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);max-width:90%;background:#047857;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;pointer-events:none;z-index:9999;text-align:center;transition:opacity .2s';
+        document.body.appendChild(el);
+      }
+      el.textContent = 'Añadido: ' + nombre;
+      el.style.opacity = '1';
+      clearTimeout(relojAviso);
+      relojAviso = setTimeout(() => el.style.opacity = '0', 1500);
+    }
+
     window.addToCart = (prodId) => {
       const p = state.productos.find(x => x.id === prodId);
       if (!p || p.activo === false) return;
@@ -1303,6 +1321,7 @@
         carrito.push({ prodId: p.id, nombre: p.nombre, variacion, cant: cantidad, pu, ajuste: 0, compra: Number(p.compra) || 0 });
       }
       renderCarrito();
+      avisoAgregado(p.nombre + (variacion ? ` (${variacion})` : ''));
       if (isOwner() && Number(p.stock) <= 0) {
         showToast(`Aviso: "${p.nombre}" no tiene stock disponible (venta permitida).`);
       }
@@ -1955,6 +1974,9 @@
       if (!isOwner() && v.vendedor !== session.name) return showToast('No puedes editar la venta de otro usuario.');
       if (!isOwner() && v.entregado) return showToast('Este pedido ya fue entregado.');
       editingVentaId = id;
+      const conRebaja = Number(state.ventas.find(x => x.id === id)?.rebaja || 0);
+      document.getElementById('edit-rebaja-on').checked = conRebaja > 0;
+      document.getElementById('edit-rebaja').value = conRebaja > 0 ? conRebaja : '';
       editingVentaItems = (v.items || []).map(it => ({ ...it }));
       document.getElementById('edit-venta-title').textContent = `Editar Venta — Boleta #${v.boleta}`;
       document.getElementById('edit-venta-fecha').value = v.fecha || '';
@@ -1978,6 +2000,12 @@
       editingVentaId = null;
       editingVentaItems = [];
     }
+
+    function rebajaEditada(tope) {
+      if (!document.getElementById('edit-rebaja-on').checked) return 0;
+      return Math.min(tope, Math.max(0, Number(Number(document.getElementById('edit-rebaja').value || 0).toFixed(2))));
+    }
+    document.addEventListener('input', e => { if (e.target.id === 'edit-rebaja' || e.target.id === 'edit-rebaja-on') renderEditVentaItems(); });
 
     function renderEditVentaItems() {
       let total = 0;
@@ -2010,7 +2038,8 @@
           </div>
         `;
       }).join('');
-      const reb = Math.min(Number(state.ventas.find(x => x.id === editingVentaId)?.rebaja || 0), total);
+      const reb = rebajaEditada(total);
+      document.getElementById('edit-rebaja').classList.toggle('hidden', !document.getElementById('edit-rebaja-on').checked);
       document.getElementById('edit-venta-total').textContent = formatBs(total - reb) + (reb > 0 ? ` (rebaja ${formatBs(reb)})` : '');
     }
 
@@ -2512,8 +2541,9 @@
         v.cliente = (document.getElementById('edit-venta-cliente').value || 'N/A').trim() || 'N/A';
         v.celular = (document.getElementById('edit-venta-celular').value || 'N/A').trim() || 'N/A';
         v.items = nuevosItems;
-        const rebaja = Math.min(Number(v.rebaja || 0), total);
-        if (rebaja > 0) { v.subtotal = total; v.rebaja = rebaja; }
+        const rebaja = rebajaEditada(total);
+        // se guardan en 0 (no se borran) para que la nube también lo actualice
+        v.subtotal = total; v.rebaja = rebaja;
         v.total = Number((total - rebaja).toFixed(2));
         v.ganancia = ganancia - rebaja;
         if (!v.noEntregado) aplicarVenta(v);
