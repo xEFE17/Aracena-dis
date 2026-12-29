@@ -431,6 +431,7 @@
 
     <!-- TAB: VENTAS -->
     <section id="tab-ventas" class="tab-section hidden space-y-3">
+      <div id="estado-dias" class="owner-only hidden bg-white rounded-2xl p-3 shadow max-h-56 overflow-auto"></div>
       <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-black">Historial de Ventas</h2>
@@ -444,6 +445,7 @@
             <thead class="bg-slate-100 text-slate-700 font-bold">
               <tr>
                 <th class="p-2 text-center owner-only" title="No entregado (devuelve stock)">No entreg.</th>
+                <th class="p-2">Entrega / Observación</th>
                 <th class="p-2">Boleta</th>
                 <th class="p-2">Fecha</th>
                 <th class="p-2">Cliente</th>
@@ -462,6 +464,8 @@
 
     <!-- TAB: RESUMEN -->
     <section id="tab-resumen" class="tab-section hidden space-y-4">
+      <button type="button" onclick="marcarAnteriores()" class="owner-only hidden px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">Marcar ventas anteriores como entregadas</button>
+      <div id="res-observaciones" class="bg-white rounded-2xl p-3 shadow my-2"></div>
       <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-black">Resumen y Respaldos</h2>
@@ -734,6 +738,7 @@
       <div id="edit-venta-items" class="divide-y divide-slate-100 max-h-[260px] overflow-y-auto"></div>
       <div class="flex items-center justify-between pt-2 border-t border-slate-200">
         <span class="text-sm font-black">TOTAL: <span id="edit-venta-total">0,00 Bs.</span></span>
+        <button type="button" onclick="deleteVenta(editingVentaId)" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">Eliminar venta</button>
         <button id="btn-save-edit-venta" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black">Guardar cambios</button>
       </div>
     </div>
@@ -1407,9 +1412,9 @@
         const it = v.items.find(x => x.prodId === f.prodId && (x.variacion || '') === f.variacion && x.faltanteCant > 0);
         if (!it) return;
         const n = tomarStock(p, f.variacion, f.cantidad); if (!n) return;
-        it.stockDescontado = red(Number(it.stockDescontado || 0) + n); it.faltanteCant = red(it.faltanteCant - n); f.cantidad = red(f.cantidad - n);
+        it.stockDescontado = red(Number(it.stockDescontado || 0) + n); it.faltanteCant = red(it.faltanteCant - n);
+        if (it.faltanteCant > 0) f.cantidad = it.faltanteCant; else f.comprado = true;
       });
-      state.faltantes = (state.faltantes || []).filter(f => !f.auto || f.cantidad > 0);
     }
 
     function registrarVenta() {
@@ -1444,6 +1449,7 @@
         celular,
         vendedor: session.name,
         role: session.role,
+        entregado: false,
         items,
         total,
         ganancia
@@ -1831,6 +1837,10 @@
             <td class="p-2 text-center owner-only">
               <input type="checkbox" ${noEnt ? 'checked' : ''} onchange="toggleVentaNoEntregada('${v.id}', this.checked)" title="Marcar como No Entregado (devuelve stock)" class="w-4 h-4 rounded accent-rose-600 cursor-pointer" />
             </td>
+            <td class="p-2 no-underline" style="min-width:150px">
+              <label class="flex items-center gap-1 font-bold"><input type="checkbox" ${v.entregado ? 'checked' : ''} ${owner ? '' : 'disabled'} onchange="toggleEntregado('${v.id}', this.checked)" class="w-4 h-4 accent-emerald-600">${v.entregado ? 'Entregado' : noEnt ? 'No entregado' : 'Pendiente'}</label>
+              ${owner ? `<textarea rows="2" placeholder="Observación" onchange="guardarObservacion('${v.id}', this.value)" class="mt-1 w-full border rounded-lg p-1">${escapeAttr(v.observacion || '')}</textarea>` : v.observacion ? `<div class="mt-1">Obs: ${escapeAttr(v.observacion)}</div>` : ''}
+            </td>
             <td class="p-2 font-bold">#${v.boleta}${noEnt ? ' <span class="text-[10px] font-black text-rose-700 no-underline">(NO ENTREGADO)</span>' : ''}</td>
             <td class="p-2">${escapeAttr(v.fecha)}</td>
             <td class="p-2">${escapeAttr(v.cliente)}</td>
@@ -1840,14 +1850,51 @@
             <td class="p-2 text-right owner-only text-emerald-700 font-bold">${formatBs(v.ganancia)} (${pct}%)</td>
             <td class="p-2 space-x-2 no-underline">
               <button type="button" onclick="reprintVenta('${v.id}')" class="text-slate-900 font-bold">Ver</button>
-              <button type="button" onclick="openEditVenta('${v.id}')" class="text-blue-600 font-bold">Editar</button>
-              ${owner ? `<button type="button" onclick="deleteVenta('${v.id}')" class="text-rose-600 font-bold">Eliminar</button>` : ''}
+              ${owner || !v.entregado ? `<button type="button" onclick="openEditVenta('${v.id}')" class="text-blue-600 font-bold">Editar</button>` : ''}
             </td>
           </tr>
         `;
       }).join('');
+      renderEstadoDias();
       applyPermissions();
     }
+
+    function renderEstadoDias() {
+      const activas = state.ventas.filter(v => !v.noEntregado);
+      const dias = [...new Set(activas.map(v => v.fecha))].sort().reverse().slice(0, 30);
+      document.getElementById('estado-dias').innerHTML = '<h3 class="font-bold text-sm mb-1">Estado de pedidos por día</h3>' + (dias.map(dia => {
+        const ids = new Set(activas.filter(v => v.fecha === dia).map(v => v.id));
+        const pend = (state.faltantes || []).filter(f => ids.has(f.ventaId) && !f.comprado);
+        return `<label class="flex items-start gap-2 text-xs border-b py-1"><input type="checkbox" disabled ${pend.length ? '' : 'checked'} class="w-4 h-4 accent-emerald-600"><span><b>${escapeAttr(dia)}</b> · ${pend.length
+          ? `<span class="text-rose-700">Incompleto: ${pend.map(f => `${escapeAttr(f.nombre)}${f.variacion ? ` (${escapeAttr(f.variacion)})` : ''} × ${formatCantidad(f.cantidad)}`).join(', ')}</span>`
+          : '<span class="text-emerald-700">Completo</span>'}</span></label>`;
+      }).join('') || '<p class="text-xs">Sin ventas.</p>');
+    }
+
+    window.toggleEntregado = (id, si) => {
+      const v = state.ventas.find(x => x.id === id);
+      if (!isOwner() || !v) return;
+      if (si && v.noEntregado) toggleVentaNoEntregada(id, false);
+      v.entregado = si;
+      saveState(); renderVentas(); renderResumen();
+    };
+    window.guardarObservacion = (id, texto) => {
+      const v = state.ventas.find(x => x.id === id);
+      if (!isOwner() || !v) return;
+      v.observacion = texto.trim().slice(0, 300);
+      saveState(); renderResumen(); showToast('Observación guardada.');
+    };
+    function renderObservaciones(ventas) {
+      const el = document.getElementById('res-observaciones'); if (!el) return;
+      const porVendedor = {};
+      ventas.filter(v => v.entregado || v.observacion).forEach(v => (porVendedor[v.vendedor || 'Sin asignar'] ||= []).push(v));
+      el.innerHTML = '<h3 class="font-bold text-sm">Entregas y observaciones por vendedor</h3>' + (Object.keys(porVendedor).sort().map(n => `<h4 class="font-bold text-xs mt-2">${escapeAttr(n)}</h4>` + porVendedor[n].map(v => `<div class="text-xs border-b py-1">${escapeAttr(v.fecha)} · ${escapeAttr(v.cliente)} · ${formatBs(v.total)} · ${v.entregado ? 'Entregado' : v.noEntregado ? 'No entregado' : 'Pendiente'}${v.observacion ? `<br>Obs: ${escapeAttr(v.observacion)}` : ''}</div>`).join('')).join('') || '<p class="text-xs">Aún no hay entregas.</p>');
+    }
+    window.marcarAnteriores = () => {
+      if (!isOwner() || !confirm('¿Marcar como entregadas todas las ventas anteriores a hoy que no estén rechazadas?')) return;
+      state.ventas.forEach(v => { if (v.fecha < hoyLocal() && !v.noEntregado) v.entregado = true; });
+      saveState(); renderVentas(); renderResumen();
+    };
 
     window.reprintVenta = (id) => {
       const v = state.ventas.find(x => x.id === id);
@@ -1861,6 +1908,7 @@
       const v = state.ventas.find(x => x.id === id);
       if (!v) return;
       if (!isOwner() && v.vendedor !== session.name) return showToast('No puedes editar la venta de otro usuario.');
+      if (!isOwner() && v.entregado) return showToast('Este pedido ya fue entregado.');
       editingVentaId = id;
       editingVentaItems = (v.items || []).map(it => ({ ...it }));
       document.getElementById('edit-venta-title').textContent = `Editar Venta — Boleta #${v.boleta}`;
@@ -1926,8 +1974,10 @@
     window.removeEditVentaItem = (i) => { editingVentaItems.splice(i, 1); renderEditVentaItems(); };
 
     window.deleteVenta = (id) => {
-      if (!isOwner()) return;
       const venta = state.ventas.find(x => x.id === id);
+      if (!session || !venta || (!isOwner() && (venta.vendedor !== session.name || venta.entregado))) return showToast('No puedes eliminar esta venta.');
+      if (!confirm('¿Eliminar esta venta? El stock se devolverá.')) return;
+      closeEditVentaModal();
       if (venta) devolverVenta(venta);
       state.ventas = state.ventas.filter(x => x.id !== id);
       if (Array.isArray(state.faltantes)) {
@@ -1955,6 +2005,7 @@
       const isNowNoEnt = Boolean(checked);
       if (wasNoEnt === isNowNoEnt) return;
       v.noEntregado = isNowNoEnt;
+      if (isNowNoEnt) v.entregado = false;
       if (isNowNoEnt) devolverVenta(v); else aplicarVenta(v);
       saveState();
       renderVentas();
@@ -1968,7 +2019,8 @@
       const desde = document.getElementById('res-desde')?.value || '';
       const hasta = document.getElementById('res-hasta')?.value || '';
       const allFiltered = state.ventas.filter(v => (isOwner() || !session || v.vendedor === session.name) && (!desde || v.fecha >= desde) && (!hasta || v.fecha <= hasta));
-      const list = allFiltered.filter(v => !v.noEntregado);
+      const list = allFiltered.filter(v => !v.noEntregado && v.entregado);
+      renderObservaciones(allFiltered);
       const rechazadas = allFiltered.filter(v => Boolean(v.noEntregado));
 
       const calcVentaAjuste = (v) => (v.items || []).reduce((a, it) => a + Number(it.ajuste || 0), 0);
@@ -2055,7 +2107,7 @@
     function getResumenVentas() {
       const desde = document.getElementById('res-desde')?.value || '';
       const hasta = document.getElementById('res-hasta')?.value || '';
-      return state.ventas.filter(v => (!desde || v.fecha >= desde) && (!hasta || v.fecha <= hasta));
+      return state.ventas.filter(v => (v.entregado || v.noEntregado) && (!desde || v.fecha >= desde) && (!hasta || v.fecha <= hasta));
     }
 
     function openPdfReport(userName = '') {
@@ -2101,7 +2153,7 @@
       const heading=userName ? `Reporte individual: ${esc(userName)}` : 'Reporte general de ventas';
       const win=window.open('', '_blank');
       if (!win) return showToast('Permite las ventanas emergentes para generar el PDF.');
-      win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px;font-size:12px}h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:22px 0 8px}.muted{color:#555}.cards{display:flex;gap:18px;margin:18px 0}.card{border:1px solid #bbb;padding:10px;min-width:140px}table{border-collapse:collapse;width:100%;margin:8px 0 18px}th,td{border:1px solid #bbb;padding:6px;text-align:left}th{background:#eee}.right{text-align:right}@media print{body{padding:0}@page{size:auto;margin:12mm}}</style></head><body><h1>Distribuidora Aracena</h1><div class="muted">${heading} · Periodo: ${esc(desde)} al ${esc(hasta)} · Generado: ${new Date().toLocaleString('es-BO')}</div><div class="cards"><div class="card"><b>Boletas</b><br>${ventas.length}</div><div class="card"><b>Total vendido</b><br>${formatBs(total)}</div><div class="card"><b>Ganancia</b><br>${formatBs(ganancia)}</div><div class="card"><b>Margen</b><br>${total?((ganancia/total)*100).toFixed(1):'0'}%</div></div>${!userName?`<h2>Desglose por usuario</h2>${table(['Usuario','Boletas','Total vendido','Ganancia'],userRows)}`:''}<h2>Productos más vendidos ${userName?'del usuario':''}</h2>${table(['Producto','Cantidad','Total vendido','Ganancia'],prodRows)}<h2>${userName?'Ventas del usuario':'Detalle de ventas'}</h2>${table(['Boleta','Fecha','Cliente','Usuario','Total'],saleRows)}${dailySection}${rejSection}<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+      win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${heading}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:24px;font-size:12px}h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:22px 0 8px}.muted{color:#555}.cards{display:flex;gap:18px;margin:18px 0}.card{border:1px solid #bbb;padding:10px;min-width:140px}table{border-collapse:collapse;width:100%;margin:8px 0 18px}th,td{border:1px solid #bbb;padding:6px;text-align:left}th{background:#eee}.right{text-align:right}@media print{body{padding:0}@page{size:auto;margin:12mm}}</style></head><body><h1>Distribuidora Aracena</h1><div class="muted">${heading} · Periodo: ${esc(desde)} al ${esc(hasta)} · Generado: ${new Date().toLocaleString('es-BO')}</div><div class="cards"><div class="card"><b>Boletas</b><br>${ventas.length}</div><div class="card"><b>Total vendido</b><br>${formatBs(total)}</div><div class="card"><b>Ganancia</b><br>${formatBs(ganancia)}</div><div class="card"><b>Margen</b><br>${total?((ganancia/total)*100).toFixed(1):'0'}%</div></div>${!userName?`<h2>Desglose por usuario</h2>${table(['Usuario','Boletas','Total vendido','Ganancia'],userRows)}`:''}<h2>Productos más vendidos ${userName?'del usuario':''}</h2>${table(['Producto','Cantidad','Total vendido','Ganancia'],prodRows)}<h2>${userName?'Ventas del usuario':'Detalle de ventas'}</h2>${table(['Boleta','Fecha','Cliente','Usuario','Total'],saleRows)}${dailySection}<h2>Entregas y observaciones por vendedor</h2>${table(['Vendedor','Boleta','Fecha','Cliente','Estado','Total','Observación'], filteredAll.slice().sort((a,b)=>String(a.vendedor||'').localeCompare(String(b.vendedor||'')) || String(a.fecha).localeCompare(String(b.fecha))).map(v=>`<tr><td>${esc(v.vendedor||'Sin asignar')}</td><td>${v.boleta??''}</td><td>${esc(v.fecha||'')}</td><td>${esc(v.cliente||'')}</td><td>${v.entregado?'Entregado':'No entregado'}</td><td>${formatBs(v.total)}</td><td>${esc(v.observacion||'')}</td></tr>`))}${rejSection}<script>window.onload=()=>setTimeout(()=>window.print(),300);<\/script></body></html>`);
       win.document.close();
     }
 
@@ -2398,7 +2450,7 @@
       });
       document.getElementById('btn-save-edit-venta').addEventListener('click', () => {
         const v = state.ventas.find(x => x.id === editingVentaId);
-        if (!v) return;
+        if (!v || (!isOwner() && v.entregado)) return showToast('Este pedido ya no se puede editar.');
         if (!v.noEntregado) devolverVenta(v);
         // Aplicar nuevos ítems y descontar stock
         let total = 0; let ganancia = 0;
