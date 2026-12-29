@@ -1564,8 +1564,8 @@
           <tbody>${rowsHtml}</tbody>
         </table>
         ${Number(v.rebaja) > 0 ? `
-        <div style="display:flex;justify-content:space-between;font-weight:700;padding:3px 6px"><span>SUB TOTAL:</span><span>${Number(v.subtotal).toFixed(2)} Bs.</span></div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;padding:3px 6px"><span>REBAJA:</span><span>- ${Number(v.rebaja).toFixed(2)} Bs.</span></div>` : ''}
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px;padding:2px 6px"><span>SUB TOTAL:</span><span>${Number(v.subtotal).toFixed(2)} Bs.</span></div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:11px;padding:2px 6px"><span>REBAJA:</span><span>- ${Number(v.rebaja).toFixed(2)} Bs.</span></div>` : ''}
         <div class="receipt-total-bar">
           <span>TOTAL:</span>
           <span>${Number(v.total).toFixed(2)} Bs.</span>
@@ -1938,8 +1938,22 @@
       if (!isOwner() || !v) return;
       if (si && v.noEntregado) toggleVentaNoEntregada(id, false);
       v.entregado = si;
+      if (si) fijarGanancia(v);
       saveState(); renderVentas(); renderResumen();
     };
+    // el costo se toma una sola vez, al entregar; después no cambia aunque cambien los precios
+    function fijarGanancia(v) {
+      let ganancia = 0;
+      (v.items || []).forEach(it => {
+        if (!it.costoFijado) {
+          const p = state.productos.find(x => x.id === it.prodId);
+          it.compra = Number(p?.compra ?? it.compra) || 0;
+          it.costoFijado = true;
+        }
+        ganancia += Number(it.cant || 0) * (Number(it.pu || 0) - Number(it.compra || 0)) + Number(it.ajuste || 0);
+      });
+      v.ganancia = Number((ganancia - Number(v.rebaja || 0)).toFixed(2));
+    }
     window.guardarObservacion = (id, texto) => {
       const v = state.ventas.find(x => x.id === id);
       if (!isOwner() || !v) return;
@@ -1956,7 +1970,7 @@
     }
     window.marcarAnteriores = () => {
       if (!isOwner() || !confirm('¿Marcar como entregadas todas las ventas anteriores a hoy que no estén rechazadas?')) return;
-      state.ventas.forEach(v => { if (v.fecha < hoyLocal() && !v.noEntregado) v.entregado = true; });
+      state.ventas.forEach(v => { if (v.fecha < hoyLocal() && !v.noEntregado && !v.entregado) { v.entregado = true; (v.items || []).forEach(it => it.costoFijado = true); } });
       saveState(); renderVentas(); renderResumen();
     };
 
@@ -1973,6 +1987,7 @@
       if (!v) return;
       if (!isOwner() && v.vendedor !== session.name) return showToast('No puedes editar la venta de otro usuario.');
       if (!isOwner() && v.entregado) return showToast('Este pedido ya fue entregado.');
+      if (v.entregado) return showToast('Venta entregada y bloqueada. Para corregirla, primero desmarca Entregado.');
       editingVentaId = id;
       const conRebaja = Number(state.ventas.find(x => x.id === id)?.rebaja || 0);
       document.getElementById('edit-rebaja-on').checked = conRebaja > 0;
@@ -2030,8 +2045,11 @@
               })()}
               <p class="text-[11px] text-slate-500">P/U: ${formatBs(it.pu)} · Subtotal: ${formatBs(subt)}</p>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <label class="text-[10px] text-slate-500">Cant. <input type="number" min="0.01" step="0.01" value="${it.cant}" onchange="updateEditVentaItemQty(${i}, this.value)" class="w-16 rounded border px-1 py-0.5" /></label>
+              <button type="button" onclick="moveEditVentaItem(${i}, -1)" aria-label="Subir" class="rounded border px-2 py-1 font-bold">↑</button>
+              <button type="button" onclick="moveEditVentaItem(${i}, 1)" aria-label="Bajar" class="rounded border px-2 py-1 font-bold">↓</button>
+              <button type="button" onclick="updateEditVentaItemAdj(${i}, ${-Number(it.ajuste || 0)})" aria-label="Cambiar signo del ajuste" class="rounded border px-2 py-1 font-bold">+/−</button>
               <label class="text-[10px] text-slate-500">Ajuste <input type="number" step="0.01" value="${Number(it.ajuste || 0)}" onchange="updateEditVentaItemAdj(${i}, this.value)" class="w-16 rounded border px-1 py-0.5" /></label>
               <button type="button" onclick="removeEditVentaItem(${i})" class="text-rose-600 font-bold px-1">×</button>
             </div>
@@ -2043,6 +2061,12 @@
       document.getElementById('edit-venta-total').textContent = formatBs(total - reb) + (reb > 0 ? ` (rebaja ${formatBs(reb)})` : '');
     }
 
+    window.moveEditVentaItem = (i, d) => {
+      const j = i + d;
+      if (j < 0 || j >= editingVentaItems.length) return;
+      [editingVentaItems[i], editingVentaItems[j]] = [editingVentaItems[j], editingVentaItems[i]];
+      renderEditVentaItems();
+    };
     window.updateEditVentaItemQty = (i, val) => { const n = Number(val); if (n > 0 && editingVentaItems[i]) { editingVentaItems[i].cant = Number(n.toFixed(3)); renderEditVentaItems(); } };
     window.updateEditVentaItemAdj = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].ajuste = Number(val) || 0; renderEditVentaItems(); } };
     window.updateEditVentaItemVar = (i, val) => { if (editingVentaItems[i]) { editingVentaItems[i].variacion = String(val ?? '').trim(); renderEditVentaItems(); } };
